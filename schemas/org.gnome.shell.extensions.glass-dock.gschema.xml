@@ -145,6 +145,10 @@
       <default>'previews'</default>
       <summary>Action when clicking a focused app with several windows</summary>
     </key>
+    <key name="genie-effect" type="b">
+      <default>true</default>
+      <summary>Minimize windows into their dock icon with a genie effect</summary>
+    </key>
     <key name="bounce-on-launch" type="b">
       <default>true</default>
       <summary>Bounce the icon when launching an app</summary>
@@ -163,13 +167,25 @@
       <default>500</default>
       <summary>Time the pointer rests on an app before its hover popup opens, in milliseconds</summary>
     </key>
+    <key name="window-peek" type="b">
+      <default>true</default>
+      <summary>Show only the window whose preview the pointer rests on</summary>
+    </key>
     <key name="media-controls" type="b">
       <default>true</default>
       <summary>Show a mini player when the pointer rests on a media player</summary>
     </key>
+    <key name="recent-files" type="b">
+      <default>true</default>
+      <summary>Show an app's recent files in its menu and hover popup</summary>
+    </key>
     <key name="show-badges" type="b">
       <default>true</default>
       <summary>Show counters published by apps on their icons</summary>
+    </key>
+    <key name="notification-badges" type="b">
+      <default>true</default>
+      <summary>Count GNOME notifications on the icons of apps that publish no count of their own</summary>
     </key>
     <key name="show-progress" type="b">
       <default>true</default>
@@ -201,6 +217,10 @@
       </choices>
       <default>'fan'</default>
       <summary>Downloads stack view</summary>
+    </key>
+    <key name="pinned-locations" type="as">
+      <default>[]</default>
+      <summary>Files, folders and web links pinned to the dock (URIs)</summary>
     </key>
     <key name="extra-stacks" type="as">
       <default>[]</default>

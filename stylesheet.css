@@ -634,3 +634,34 @@
 .glass-dock-media-button:hover {
   background-color: rgba(127, 127, 127, 0.3);
 }
+
+/* ---------- Recent files in the hover popup ---------- */
+
+.glass-dock-hover-recent {
+  spacing: 2px;
+  min-width: 260px;
+}
+
+.glass-dock-hover-recent-title {
+  font-weight: bold;
+  font-size: 9.5pt;
+  padding: 2px 8px 4px 8px;
+}
+
+.glass-dock-hover-recent-row {
+  spacing: 8px;
+}
+
+.glass-dock-hover-recent-button {
+  padding: 5px 8px;
+  border-radius: 8px;
+}
+
+.glass-dock-hover-recent-button:hover {
+  background-color: rgba(127, 127, 127, 0.18);
+}
+
+.glass-dock-style-line .glass-dock-hover-recent-button,
+.glass-dock-style-bevel .glass-dock-hover-recent-button {
+  border-radius: 0;
+}

@@ -24,6 +24,8 @@ import {DockAppIcon, DockAppsButton, DockSeparator} from './dockItem.js';
 import {AppExpose} from './expose.js';
 import {HoverPopup} from './hoverPopup.js';
 import {LIQUID_GLASS_SUPPORTED, LiquidGlass} from './liquidGlass.js';
+import {LocationItem} from './locations.js';
+import {WindowPeek} from './peek.js';
 import {computeLayout, stepSpring} from './magnifier.js';
 import {FolderStack, downloadsDir} from './stacks.js';
 import {styleFor} from './styles.js';
@@ -55,13 +57,16 @@ function resolveMonitorIndex(connector) {
 }
 
 export class Dock {
-    constructor(settings, model, {dark, interfaceSettings, launcher, media, monitorIndex = null}) {
+    constructor(settings, model, {dark, interfaceSettings, launcher, notifications, media, recent,
+        monitorIndex = null}) {
         this.settings = settings;
         this._interfaceSettings = interfaceSettings;
         this._model = model;
         this._dark = dark;
         this.launcher = launcher;
+        this.notifications = notifications;
         this.media = media;
+        this.recent = recent;
         this._hoverFrozen = false; // zoom held while the pointer is on the hover popup
         this.style = styleFor(settings.get_string('dock-style'));
 
@@ -93,6 +98,7 @@ export class Dock {
         this._iconColors = new Map();
 
         this._buildActors();
+        this.peek = new WindowPeek(this);
         this._hoverPopup = new HoverPopup(this);
 
         this._readMotionSettings();
@@ -495,8 +501,11 @@ export class Dock {
         const showDownloads = s.get_boolean('show-downloads');
         const showTrash = s.get_boolean('show-trash');
         const extraStacks = [...new Set(s.get_strv('extra-stacks'))];
-        if (showDownloads || showTrash || extraStacks.length) {
+        const locations = [...new Set(s.get_strv('pinned-locations'))];
+        if (showDownloads || showTrash || extraStacks.length || locations.length) {
             list.push({key: 'sep:places', create: () => new DockSeparator(this, 'sep:places')});
+            for (const uri of locations)
+                list.push({key: `location:${uri}`, create: () => new LocationItem(this, uri)});
             if (showDownloads)
                 list.push({key: 'downloads', create: () => new FolderStack(this, downloadsDir(), 'downloads')});
             for (const uri of extraStacks) {
@@ -1437,6 +1446,7 @@ export class Dock {
         Main.layoutManager.panelBox.disconnectObject(this);
         this._hoverPopup.destroy();
         this._hoverPopup = null;
+        this.peek.destroy();
         this._autohide?.destroy();
         this._autohide = null;
         this.settings.disconnectObject(this);

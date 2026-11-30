@@ -210,6 +210,92 @@ function stacksGroup(settings, window) {
     return group;
 }
 
+/** Files, folders and links pinned to the dock. */
+function pinnedGroup(settings, window) {
+    const group = new Adw.PreferencesGroup({
+        title: _('Pinned Files and Links'),
+        description: _('They sit in the right section and open with their default app.'),
+    });
+    const add = uri => {
+        const uris = settings.get_strv('pinned-locations');
+        if (!uris.includes(uri))
+            settings.set_strv('pinned-locations', [...uris, uri]);
+    };
+    const pickFile = folder => {
+        const dialog = new Gtk.FileDialog({title: folder ? _('Choose a Folder') : _('Choose a File'), modal: true});
+        const finish = folder ? 'select_folder_finish' : 'open_finish';
+        dialog[folder ? 'select_folder' : 'open'](window, null, (d, result) => {
+            try {
+                add(d[finish](result).get_uri());
+            } catch {
+                // dismissed
+            }
+        });
+    };
+    const askLink = () => {
+        const entry = new Gtk.Entry({placeholder_text: 'https://example.com', activates_default: true});
+        const dialog = new Adw.AlertDialog({
+            heading: _('Add a Link'),
+            body: _('Web address to open with your browser.'),
+            extra_child: entry,
+            default_response: 'add',
+            close_response: 'cancel',
+        });
+        dialog.add_response('cancel', _('Cancel'));
+        dialog.add_response('add', _('Add'));
+        dialog.set_response_appearance('add', Adw.ResponseAppearance.SUGGESTED);
+        dialog.connect('response', (d, response) => {
+            let text = entry.text.trim();
+            if (response !== 'add' || !text)
+                return;
+            if (!/^https?:\/\//i.test(text))
+                text = `https://${text}`;
+            add(text);
+        });
+        dialog.present(window);
+    };
+
+    const buttons = new Gtk.Box({spacing: 6, valign: Gtk.Align.CENTER});
+    for (const [label, onClick] of [
+        [_('Add File…'), () => pickFile(false)],
+        [_('Add Folder…'), () => pickFile(true)],
+        [_('Add Link…'), askLink],
+    ]) {
+        const button = new Gtk.Button({label, css_classes: ['flat']});
+        button.connect('clicked', onClick);
+        buttons.append(button);
+    }
+    group.set_header_suffix(buttons);
+
+    let rows = [];
+    const sync = () => {
+        rows.forEach(row => group.remove(row));
+        rows = settings.get_strv('pinned-locations').map(uri => {
+            const web = /^https?:\/\//i.test(uri);
+            const file = web ? null : Gio.File.new_for_uri(uri);
+            const row = new Adw.ActionRow({
+                title: web ? uri : file.get_basename() ?? uri,
+                subtitle: web ? _('Link') : file.get_path() ?? uri,
+            });
+            const remove = new Gtk.Button({
+                icon_name: 'list-remove-symbolic',
+                tooltip_text: _('Remove'),
+                valign: Gtk.Align.CENTER,
+                css_classes: ['flat'],
+            });
+            remove.connect('clicked', () => settings.set_strv('pinned-locations',
+                settings.get_strv('pinned-locations').filter(u => u !== uri)));
+            row.add_suffix(remove);
+            group.add(row);
+            return row;
+        });
+    };
+    sync();
+    const id = settings.connect('changed::pinned-locations', sync);
+    group.connect('destroy', () => settings.disconnect(id));
+    return group;
+}
+
 export default class GlassDockPreferences extends ExtensionPreferences {
     fillPreferencesWindow(window) {
         const settings = this.getSettings();
@@ -347,8 +433,12 @@ export default class GlassDockPreferences extends ExtensionPreferences {
         });
         hover.add(switchRow(settings, 'hover-previews', _('Window previews'),
             _('Live thumbnails of the app\'s windows')));
+        hover.add(switchRow(settings, 'window-peek', _('Peek at windows'),
+            _('Resting on a preview, in this popup or after a click, shows only that window')));
         hover.add(switchRow(settings, 'media-controls', _('Mini player'),
             _('Cover, play/pause and track buttons for music and video players; scroll on it for volume')));
+        hover.add(switchRow(settings, 'recent-files', _('Recent files'),
+            _('Each app\'s recent documents, here and in its right-click menu')));
         hover.add(spinRow(settings, 'hover-delay', _('Delay'), _('In milliseconds'), 0, 2000, 50));
         behavior.add(hover);
 
@@ -359,9 +449,15 @@ export default class GlassDockPreferences extends ExtensionPreferences {
 
         const icons = new Adw.PreferencesGroup({title: _('Icons')});
         icons.add(switchRow(settings, 'bounce-on-launch', _('Bounce when launching an app')));
+        icons.add(switchRow(settings, 'genie-effect', _('Genie effect'),
+            _('Minimized windows pour into their icon and come back out of it')));
         icons.add(switchRow(settings, 'show-apps-button', _('Show Applications button')));
         icons.add(switchRow(settings, 'show-badges', _('Counters on icons'),
             _('Unread messages and other counts published by apps')));
+        const fromNotifications = switchRow(settings, 'notification-badges', _('Count notifications too'),
+            _('For apps that publish no count, show how many notifications they have in GNOME'));
+        settings.bind('show-badges', fromNotifications, 'sensitive', Gio.SettingsBindFlags.GET);
+        icons.add(fromNotifications);
         icons.add(switchRow(settings, 'show-progress', _('Progress on icons'),
             _('Downloads, updates and other progress published by apps')));
         behavior.add(icons);
@@ -392,6 +488,7 @@ export default class GlassDockPreferences extends ExtensionPreferences {
         places.add(switchRow(settings, 'show-trash', _('Show Trash')));
         right.add(places);
         right.add(stacksGroup(settings, window));
+        right.add(pinnedGroup(settings, window));
 
         window.add(right);
     }

@@ -6,9 +6,9 @@
 #, fuzzy
 msgid ""
 msgstr ""
-"Project-Id-Version: glass-dock 1.2.1\n"
+"Project-Id-Version: glass-dock 1.3.0\n"
 "Report-Msgid-Bugs-To: https://github.com/pdrmottadev/glass_dock/issues\n"
-"POT-Creation-Date: 2026-11-28 10:15-0300\n"
+"POT-Creation-Date: 2026-11-30 09:27-0300\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -17,7 +17,7 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 
-#: prefs.js:46 prefs.js:225
+#: prefs.js:46 prefs.js:311
 msgid "Style"
 msgstr ""
 
@@ -53,403 +53,494 @@ msgstr ""
 msgid "Any folder can sit next to Downloads and open as a fan or a grid."
 msgstr ""
 
-#: prefs.js:165
+#: prefs.js:165 prefs.js:261
 msgid "Add Folder…"
 msgstr ""
 
-#: prefs.js:170
+#: prefs.js:170 prefs.js:225
 msgid "Choose a Folder"
 msgstr ""
 
-#: prefs.js:196
+#: prefs.js:196 prefs.js:282
 msgid "Remove"
 msgstr ""
 
-#: prefs.js:220
+#: prefs.js:216
+msgid "Pinned Files and Links"
+msgstr ""
+
+#: prefs.js:217
+msgid "They sit in the right section and open with their default app."
+msgstr ""
+
+#: prefs.js:225
+msgid "Choose a File"
+msgstr ""
+
+#: prefs.js:238
+msgid "Add a Link"
+msgstr ""
+
+#: prefs.js:239
+msgid "Web address to open with your browser."
+msgstr ""
+
+#: prefs.js:244 src/trash.js:111
+msgid "Cancel"
+msgstr ""
+
+#: prefs.js:245
+msgid "Add"
+msgstr ""
+
+#: prefs.js:260
+msgid "Add File…"
+msgstr ""
+
+#: prefs.js:262
+msgid "Add Link…"
+msgstr ""
+
+#: prefs.js:278
+msgid "Link"
+msgstr ""
+
+#: prefs.js:306
 msgid "Appearance"
 msgstr ""
 
-#: prefs.js:226
+#: prefs.js:312
 msgid ""
 "Every style keeps the glass look and changes the shape, indicators and "
 "effects. Picking one also sets its recommended icon size and zoom."
 msgstr ""
 
-#: prefs.js:232
+#: prefs.js:318
 msgid "Position and Size"
 msgstr ""
 
-#: prefs.js:233
+#: prefs.js:319
 msgid "Screen edge"
 msgstr ""
 
-#: prefs.js:234
+#: prefs.js:320
 msgid "Bottom"
 msgstr ""
 
-#: prefs.js:235
+#: prefs.js:321
 msgid "Left"
 msgstr ""
 
-#: prefs.js:236
+#: prefs.js:322
 msgid "Right"
 msgstr ""
 
-#: prefs.js:238
+#: prefs.js:324
 msgid "Monitor"
 msgstr ""
 
-#: prefs.js:240
+#: prefs.js:326
 msgid "Dock on every monitor"
 msgstr ""
 
-#: prefs.js:243
+#: prefs.js:329
 msgid "Each dock shows its own windows"
 msgstr ""
 
-#: prefs.js:244
+#: prefs.js:330
 msgid "Indicators, previews and open apps only count windows on that monitor"
 msgstr ""
 
-#: prefs.js:250
+#: prefs.js:336
 msgid "Magnification"
 msgstr ""
 
-#: prefs.js:251
+#: prefs.js:337
 msgid "Magnify icons on hover"
 msgstr ""
 
-#: prefs.js:252
+#: prefs.js:338
 msgid "Maximum size"
 msgstr ""
 
-#: prefs.js:252
+#: prefs.js:338
 msgid "In pixels"
 msgstr ""
 
-#: prefs.js:258
+#: prefs.js:344
 msgid "Zoom Animation"
 msgstr ""
 
-#: prefs.js:259
+#: prefs.js:345
 msgid "Changes apply right away: move the pointer over the dock to try them."
 msgstr ""
 
-#: prefs.js:269
+#: prefs.js:355
 msgid "Restore Defaults"
 msgstr ""
 
-#: prefs.js:275
+#: prefs.js:361
 msgid "Time to zoom in"
 msgstr ""
 
-#: prefs.js:276 prefs.js:278 prefs.js:318 prefs.js:352
+#: prefs.js:362 prefs.js:364 prefs.js:404 prefs.js:442
 msgid "In milliseconds"
 msgstr ""
 
-#: prefs.js:277
+#: prefs.js:363
 msgid "Time to zoom out"
 msgstr ""
 
-#: prefs.js:279
+#: prefs.js:365
 msgid "Pointer follow delay"
 msgstr ""
 
-#: prefs.js:280
+#: prefs.js:366
 msgid "In milliseconds; 0 follows the pointer exactly"
 msgstr ""
 
-#: prefs.js:281
+#: prefs.js:367
 msgid "Wave width"
 msgstr ""
 
-#: prefs.js:282
+#: prefs.js:368
 msgid "How many icons to each side grow"
 msgstr ""
 
-#: prefs.js:283
+#: prefs.js:369
 msgid "Elasticity"
 msgstr ""
 
-#: prefs.js:284
+#: prefs.js:370
 msgid "0 stops smoothly; higher values overshoot a little"
 msgstr ""
 
-#: prefs.js:288 src/styles.js:52
+#: prefs.js:374 src/styles.js:52
 msgid "Glass"
 msgstr ""
 
-#: prefs.js:289
+#: prefs.js:375
 msgid "Blur the background"
 msgstr ""
 
-#: prefs.js:290
+#: prefs.js:376
 msgid "Opacity"
 msgstr ""
 
-#: prefs.js:291
+#: prefs.js:377
 msgid "Liquid glass (experimental)"
 msgstr ""
 
-#: prefs.js:292
+#: prefs.js:378
 msgid ""
 "Bends the background near the edges, with a light rim and a highlight under "
 "the pointer. Needs graphics acceleration."
 msgstr ""
 
-#: prefs.js:296
+#: prefs.js:382
 msgid "Liquid glass strength"
 msgstr ""
 
-#: prefs.js:297
+#: prefs.js:383
 msgid "From 0 to 100"
 msgstr ""
 
-#: prefs.js:300
+#: prefs.js:386
 msgid "Running indicators"
 msgstr ""
 
-#: prefs.js:301
+#: prefs.js:387
 msgid "One dot per open window"
 msgstr ""
 
-#: prefs.js:308
+#: prefs.js:394
 msgid "Behavior"
 msgstr ""
 
-#: prefs.js:312
+#: prefs.js:398
 msgid "Auto-hide"
 msgstr ""
 
-#: prefs.js:313
+#: prefs.js:399
 msgid "Mode"
 msgstr ""
 
-#: prefs.js:314
+#: prefs.js:400
 msgid "Never hide"
 msgstr ""
 
-#: prefs.js:315
+#: prefs.js:401
 msgid "Always hide (show at screen edge)"
 msgstr ""
 
-#: prefs.js:316
+#: prefs.js:402
 msgid "Hide when a window overlaps"
 msgstr ""
 
-#: prefs.js:318
+#: prefs.js:404
 msgid "Hide delay"
 msgstr ""
 
-#: prefs.js:329
+#: prefs.js:415
 msgid "Clicking an Already Focused App"
 msgstr ""
 
-#: prefs.js:330
+#: prefs.js:416
 msgid ""
 "Clicking an app in the background brings all of its windows to the front."
 msgstr ""
 
-#: prefs.js:332
+#: prefs.js:418
 msgid "With one window"
 msgstr ""
 
-#: prefs.js:333
+#: prefs.js:419
 msgid "Minimize"
 msgstr ""
 
-#: prefs.js:334
+#: prefs.js:420
 msgid "Do nothing"
 msgstr ""
 
-#: prefs.js:336
+#: prefs.js:422
 msgid "With several windows"
 msgstr ""
 
-#: prefs.js:337 prefs.js:348
+#: prefs.js:423 prefs.js:434
 msgid "Window previews"
 msgstr ""
 
-#: prefs.js:338
+#: prefs.js:424
 msgid "App Exposé"
 msgstr ""
 
-#: prefs.js:339
+#: prefs.js:425
 msgid "Cycle through windows"
 msgstr ""
 
-#: prefs.js:340
+#: prefs.js:426
 msgid "Minimize all"
 msgstr ""
 
-#: prefs.js:345
+#: prefs.js:431
 msgid "Resting the Pointer on an App"
 msgstr ""
 
-#: prefs.js:346
+#: prefs.js:432
 msgid ""
 "A popup appears next to the icon; the rest of the desktop keeps working."
 msgstr ""
 
-#: prefs.js:349
+#: prefs.js:435
 msgid "Live thumbnails of the app's windows"
 msgstr ""
 
-#: prefs.js:350
+#: prefs.js:436
+msgid "Peek at windows"
+msgstr ""
+
+#: prefs.js:437
+msgid ""
+"Resting on a preview, in this popup or after a click, shows only that window"
+msgstr ""
+
+#: prefs.js:438
 msgid "Mini player"
 msgstr ""
 
-#: prefs.js:351
+#: prefs.js:439
 msgid ""
 "Cover, play/pause and track buttons for music and video players; scroll on "
 "it for volume"
 msgstr ""
 
-#: prefs.js:352
+#: prefs.js:440
+msgid "Recent files"
+msgstr ""
+
+#: prefs.js:441
+msgid "Each app's recent documents, here and in its right-click menu"
+msgstr ""
+
+#: prefs.js:442
 msgid "Delay"
 msgstr ""
 
-#: prefs.js:355
+#: prefs.js:445
 msgid "Workspaces"
 msgstr ""
 
-#: prefs.js:356
+#: prefs.js:446
 msgid "Only windows on the current workspace"
 msgstr ""
 
-#: prefs.js:357
+#: prefs.js:447
 msgid ""
 "Indicators, previews and open apps only count windows on the workspace you "
 "are on"
 msgstr ""
 
-#: prefs.js:360
+#: prefs.js:450
 msgid "Icons"
 msgstr ""
 
-#: prefs.js:361
+#: prefs.js:451
 msgid "Bounce when launching an app"
 msgstr ""
 
-#: prefs.js:362
+#: prefs.js:452
+msgid "Genie effect"
+msgstr ""
+
+#: prefs.js:453
+msgid "Minimized windows pour into their icon and come back out of it"
+msgstr ""
+
+#: prefs.js:454
 msgid "Show Applications button"
 msgstr ""
 
-#: prefs.js:363
+#: prefs.js:455
 msgid "Counters on icons"
 msgstr ""
 
-#: prefs.js:364
+#: prefs.js:456
 msgid "Unread messages and other counts published by apps"
 msgstr ""
 
-#: prefs.js:365
+#: prefs.js:457
+msgid "Count notifications too"
+msgstr ""
+
+#: prefs.js:458
+msgid ""
+"For apps that publish no count, show how many notifications they have in "
+"GNOME"
+msgstr ""
+
+#: prefs.js:461
 msgid "Progress on icons"
 msgstr ""
 
-#: prefs.js:366
+#: prefs.js:462
 msgid "Downloads, updates and other progress published by apps"
 msgstr ""
 
-#: prefs.js:373
+#: prefs.js:469
 msgid "Right Section"
 msgstr ""
 
-#: prefs.js:377
+#: prefs.js:473
 msgid "Recent Apps"
 msgstr ""
 
-#: prefs.js:378
+#: prefs.js:474
 msgid "Show recently used apps"
 msgstr ""
 
-#: prefs.js:379
+#: prefs.js:475
 msgid "How many"
 msgstr ""
 
-#: prefs.js:384
+#: prefs.js:480
 msgid "Folders"
 msgstr ""
 
-#: prefs.js:385
+#: prefs.js:481
 msgid "Show Downloads stack"
 msgstr ""
 
-#: prefs.js:386
+#: prefs.js:482
 msgid "Show Downloads as"
 msgstr ""
 
-#: prefs.js:387 src/stacks.js:389
+#: prefs.js:483 src/stacks.js:391
 msgid "Fan"
 msgstr ""
 
-#: prefs.js:388 src/stacks.js:390
+#: prefs.js:484 src/stacks.js:392
 msgid "Grid"
 msgstr ""
 
-#: prefs.js:390
+#: prefs.js:486
 msgid "Newest file on the icon"
 msgstr ""
 
-#: prefs.js:391
+#: prefs.js:487
 msgid "Shows the most recent file on top of the folder"
 msgstr ""
 
-#: prefs.js:392
+#: prefs.js:488
 msgid "Show Trash"
 msgstr ""
 
-#: src/dockItem.js:778
+#: src/dockItem.js:786
 msgid "Show All Windows"
 msgstr ""
 
-#: src/dockItem.js:1014
+#: src/dockItem.js:808 src/hoverPopup.js:226
+msgid "Recent Files"
+msgstr ""
+
+#: src/dockItem.js:1044
 msgid "Apps"
 msgstr ""
 
-#: src/dockItem.js:1123
+#: src/dockItem.js:1153
 msgid "Applications"
 msgstr ""
 
-#: src/dockManager.js:111
+#: src/dockManager.js:122
 msgid "Another dock is enabled"
 msgstr ""
 
-#: src/dockManager.js:112
+#: src/dockManager.js:123
 #, javascript-format
 msgid "%s is enabled too. Disable it to avoid two docks on screen."
 msgstr ""
 
-#: src/hoverPopup.js:217
+#: src/hoverPopup.js:264
 msgid "Previous"
 msgstr ""
 
-#: src/hoverPopup.js:218
+#: src/hoverPopup.js:265
 msgid "Play or Pause"
 msgstr ""
 
-#: src/hoverPopup.js:219
+#: src/hoverPopup.js:266
 msgid "Next"
 msgstr ""
 
-#: src/stacks.js:56
+#: src/locations.js:107 src/trash.js:143
+msgid "Open"
+msgstr ""
+
+#: src/locations.js:108
+msgid "Remove from Dock"
+msgstr ""
+
+#: src/stacks.js:57
 #, javascript-format
 msgid "Downloading %s…"
 msgstr ""
 
-#: src/stacks.js:166 src/stacks.js:243
+#: src/stacks.js:167 src/stacks.js:244
 msgid "Open in Files"
 msgstr ""
 
-#: src/stacks.js:217
+#: src/stacks.js:218
 msgid "No files"
 msgstr ""
 
-#: src/stacks.js:387
+#: src/stacks.js:388
 msgid "Open Folder"
 msgstr ""
 
-#: src/stacks.js:388
+#: src/stacks.js:389
+msgid "Pin Folder to Dock"
+msgstr ""
+
+#: src/stacks.js:390
 msgid "View as"
 msgstr ""
 
@@ -555,20 +646,12 @@ msgstr ""
 msgid "All items in the Trash will be permanently deleted."
 msgstr ""
 
-#: src/trash.js:111
-msgid "Cancel"
-msgstr ""
-
 #: src/trash.js:116
 msgid "Empty Trash"
 msgstr ""
 
 #: src/trash.js:121
 msgid "Could not empty the Trash"
-msgstr ""
-
-#: src/trash.js:143
-msgid "Open"
 msgstr ""
 
 #: src/trash.js:145
@@ -580,6 +663,6 @@ msgstr ""
 msgid "Could not open %s"
 msgstr ""
 
-#: src/windowPreviews.js:98
+#: src/windowPreviews.js:101
 msgid "Close Window"
 msgstr ""

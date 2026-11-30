@@ -13,7 +13,12 @@ A floating, translucent dock for GNOME Shell 50 and 51, inspired by the macOS do
 
 - **Glass look.** Blurred, translucent background with a light edge and a soft
   shadow. Follows the system light/dark style.
-- **Badges and progress** from apps (unread counts, downloads, updates).
+- **Badges and progress** from apps (unread counts, downloads, updates), or
+  from their notifications in GNOME.
+- **Genie effect.** Minimized windows pour into their icon.
+- **Window peek.** Rest on a preview to see only that window.
+- **Recent files per app** in its menu and hover popup.
+- **Pinned files, folders and links** in the right section.
 - **Hover popup.** Rest the pointer on an app for live window previews and,
   for music and video players, a mini player with volume on scroll.
 - **Folder stacks.** Any folder next to Downloads, with its newest file on the
@@ -156,6 +161,11 @@ shell has a system bus and logind). The source tree is mounted read-only.
 | `src/hoverPopup.js` | Hover popup: live previews and the mini player |
 | `src/mpris.js` | Media players on the session bus (MPRIS) |
 | `src/liquidGlass.js` | Liquid glass shader over a clone of the windows behind the dock |
+| `src/genie.js` | Genie effect when minimizing and restoring windows |
+| `src/peek.js` | Window peek from the previews |
+| `src/recentFiles.js` | Recent files per app (GTK's recently-used list) |
+| `src/locations.js` | Pinned files, folders and links |
+| `src/notificationBadges.js` | Badges from GNOME notifications |
 | `src/dockItem.js` | Dock items: base, app icon, Applications button, separator |
 | `src/appsModel.js` | Pinned, running and recent apps |
 | `src/autohide.js` | Auto-hide and intellihide |
@@ -181,7 +191,14 @@ shell has a system bus and logind). The source tree is mounted read-only.
 - GNOME inhibits animations in remote sessions. The dock's own animations go
   through `Dock.ease()`, which passes `animationRequired` so they follow the
   user's `enable-animations` preference instead. Animations owned by GNOME,
-  such as minimizing a window or opening its menus, stay off there.
+  such as opening menus, stay off there. The genie effect also follows the
+  user's preference, so minimizing animates there too when it is on.
+- GNOME Shell binds its minimize handlers when it starts. The genie effect
+  blocks them while the extension is enabled (`GObject.signal_handler_find`
+  and `signal_handler_block`) and calls `Main.wm._minimizeWindow` itself
+  when the genie does not apply. `Clutter.DeformEffect` draws nothing in
+  GNOME 51 (tested headless), so the genie is a fragment shader over a
+  clone of the window that maps each pixel back to the window.
 - When activating a window outside an event (for example after an
   animation), pass the click's timestamp to `Main.activateWindow(w, time)`.
   With time 0 the window's user time is not updated and the most-recently-used
@@ -192,9 +209,11 @@ shell has a system bus and logind). The source tree is mounted read-only.
 - `Shell.BlurEffect` has no rounded corners, so the blur is a rectangle set
   slightly inside the glass; the curved rim is translucent but not blurred.
   Liquid glass draws its own rounded mask and does not have this limit.
+- The genie effect and liquid glass need custom shaders, which GNOME 50 does
+  not offer to extensions: there, minimizing uses GNOME's own animation and
+  the glass keeps the normal blur.
 - Liquid glass shows the windows and the wallpaper behind the dock, not other
   parts of the Shell such as the top bar. It is not used with the Shelf style.
-- Minimizing uses GNOME's scale animation toward the icon, not a genie effect.
 - Files dragged from the Files app cannot be dropped on the dock's Trash:
   Wayland drag and drop from apps does not reach Shell chrome.
 - Downloads thumbnails appear only once the system has generated them.
@@ -206,7 +225,8 @@ macOS. Tem vidro com desfoque, magnificação, um ponto por janela, prévias de
 janelas e App Exposé quando o app tem várias janelas, ocultação automática,
 pilha de Downloads e de qualquer pasta, Lixeira, badges e progresso dos apps,
 prévias e mini player ao parar o ponteiro sobre um app, dock em todos os
-monitores e vidro líquido experimental. Há dez estilos (Vidro,
+monitores, vidro líquido experimental, efeito gênio ao minimizar, espiar
+janela, arquivos recentes por app e arquivos, pastas e links fixados. Há dez estilos (Vidro,
 Faixa, Orbe, Brilho, Linha, Central, Relevo, Prateleira, Neon e Dash) que
 mantêm o vidro e mudam o formato, os indicadores e os efeitos. A interface está em inglês,
 português e espanhol.

@@ -70,9 +70,10 @@ export function createWindowThumbnail(metaWindow, maxW, maxH) {
  * @param {number} maxW
  * @param {number} maxH
  * @param {Function} onChosen called right before the window is focused
+ * @param {WindowPeek} [peek] shows only this window while the card is hovered
  * @returns {St.BoxLayout}
  */
-export function createPreviewCard(metaWindow, app, maxW, maxH, onChosen) {
+export function createPreviewCard(metaWindow, app, maxW, maxH, onChosen, peek = null) {
     const card = new St.BoxLayout({
         style_class: 'glass-dock-preview-card',
         orientation: Clutter.Orientation.VERTICAL,
@@ -81,6 +82,8 @@ export function createPreviewCard(metaWindow, app, maxW, maxH, onChosen) {
     });
     if (metaWindow.has_focus())
         card.add_style_pseudo_class('checked');
+    if (peek)
+        card.connect('notify::hover', () => peek.hover(metaWindow, card.hover));
 
     const header = new St.BoxLayout({style_class: 'glass-dock-preview-header'});
     const title = new St.Label({
@@ -200,16 +203,18 @@ export class WindowPreviewsPopup {
             return;
         }
 
+        this._dock.peek.end();
         this._panel.destroy_all_children();
         const [maxW, maxH] = this._thumbSize(windows.length);
         for (const w of windows)
-            this._panel.add_child(createPreviewCard(w, this._app, maxW, maxH, () => this.close()));
+            this._panel.add_child(createPreviewCard(w, this._app, maxW, maxH, () => this.close(), this._dock.peek));
 
         this._panel.set_size(-1, -1);
         this._modal.positionPanel(this._panel, this._anchor);
     }
 
     _animateOut() {
+        this._dock.peek.end();
         this._dock.ease(this._panel, {
             opacity: 0,
             scale_x: 0.92,

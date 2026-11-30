@@ -16,8 +16,11 @@ import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 
 import {AppsModel} from './appsModel.js';
 import {Dock} from './dock.js';
+import {Genie} from './genie.js';
 import {LauncherEntries} from './launcherApi.js';
 import {MediaPlayers} from './mpris.js';
+import {NotificationCounts} from './notificationBadges.js';
+import {RecentFiles} from './recentFiles.js';
 import {rememberIconSize} from './styles.js';
 
 const REBUILD_DELAY_MS = 150;
@@ -25,6 +28,9 @@ const REBUILD_DELAY_MS = 150;
 // Keys that don't need the dock to be rebuilt (handled live elsewhere).
 const LIVE_KEYS = new Set([
     'style-icon-sizes',
+    'genie-effect',
+    'window-peek',
+    'recent-files',
     'recent-apps',
     'show-recent-apps',
     'recent-apps-count',
@@ -52,7 +58,10 @@ export class DockManager {
         this._interfaceSettings = new Gio.Settings({schema_id: 'org.gnome.desktop.interface'});
         this._model = new AppsModel(this._settings);
         this._launcher = new LauncherEntries();
+        this._notifications = new NotificationCounts();
         this._media = new MediaPlayers();
+        this._recent = new RecentFiles();
+        this._genie = new Genie(this._settings, this._interfaceSettings);
         this._docks = [];
         this._rebuildId = 0;
         this._warnedConflicts = new Set();
@@ -90,7 +99,9 @@ export class DockManager {
             dark: this._dark,
             interfaceSettings: this._interfaceSettings,
             launcher: this._launcher,
+            notifications: this._notifications,
             media: this._media,
+            recent: this._recent,
         };
         // One dock per monitor, or one on the chosen monitor.
         const monitors = this._settings.get_boolean('multi-monitor')
@@ -158,8 +169,14 @@ export class DockManager {
         this._model = null;
         this._launcher.destroy();
         this._launcher = null;
+        this._notifications.destroy();
+        this._notifications = null;
         this._media.destroy();
         this._media = null;
+        this._recent.destroy();
+        this._recent = null;
+        this._genie.destroy();
+        this._genie = null;
 
         this._restoreOverviewDash();
         this._settings = null;

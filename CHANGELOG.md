@@ -1,5 +1,23 @@
 # Changelog
 
+## 1.3.0 — 2026-11-30
+
+- **Genie effect.** Minimized windows pour into their dock icon and come
+  back out of it. It follows your animation preference, so it also runs in
+  remote desktop sessions, and falls back to GNOME's own animation where it
+  cannot run, such as GNOME 50. It can be turned off.
+- **Window peek.** Resting the pointer on a window preview, in the hover
+  popup or after a click, shows only that window: the others fade out until
+  the pointer leaves.
+- **Recent files per app.** An app's recent documents (from the list GTK
+  apps keep) show in its right-click menu and in the hover popup, even when
+  the app is closed, and open with that app.
+- **Pinned files, folders and links.** Pin them in *Right Section → Pinned
+  Files and Links*, or a stack's folder from its menu. They sit in the right
+  section and open with their default app.
+- **Badges from notifications.** Apps that publish no count of their own
+  (most GNOME apps) get a badge with how many notifications they have.
+
 ## 1.2.1 — 2026-11-30
 
 - Docks on the left or right edge no longer cover GNOME's top bar: full-width

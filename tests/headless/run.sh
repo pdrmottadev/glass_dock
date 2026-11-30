@@ -1057,6 +1057,293 @@ scenario_iconsizes() {
     greset dock-style
 }
 
+scenario_notifications() {
+    section "Badges from GNOME notifications"
+    set_favorites "['$CALC', '$TE', '$FILES']"
+    local item="__gd.item('app:$TE')"
+    ev "import('resource:///org/gnome/shell/ui/messageTray.js').then(MT => {
+        const app = __gd.app('$TE');
+        const source = new MT.Source({title: app.get_name(), policy: MT.NotificationPolicy.newForApp(app)});
+        Main.messageTray.add(source);
+        globalThis.__notes = [1, 2].map(i => {
+            const n = new MT.Notification({source, title: 'Message ' + i, body: 'Hello'});
+            source.addNotification(n);
+            return n;
+        });
+        globalThis.__source = source;
+    }); true" > /dev/null
+    wait_for "$item._badge?.visible && $item._badge.text === '2'" 20
+    assert_eq "an app's notifications show as a badge" "$item._badge.visible && $item._badge.text" 2
+    coproc LAUNCHER { python3 -I "$HERE/fake_launcher.py" "$TE"; }
+    read -r _ <&"${LAUNCHER[0]}"
+    echo '{"count": 7, "count-visible": true}' >&"${LAUNCHER[1]}"
+    read -r _ <&"${LAUNCHER[0]}"
+    wait_for "$item._badge.text === '7'" 20
+    assert_eq "the app's own count wins over notifications" "$item._badge.text" 7
+    exec {LAUNCHER[1]}>&-
+    wait "$LAUNCHER_PID" 2>/dev/null
+    wait_for "$item._badge.text === '2'" 20
+    assert_eq "without it, the notification count comes back" "$item._badge.text" 2
+    ev "__notes[0].destroy(); true" > /dev/null
+    wait_for "$item._badge.text === '1'" 20
+    assert_eq "dismissing a notification lowers the count" "$item._badge.text" 1
+    gset notification-badges false
+    sleep 1
+    assert_true "notification badges can be turned off" "!__gd.item('app:$TE')._badge.visible"
+    greset notification-badges
+    sleep 1
+    ev "__notes[1].destroy(); true" > /dev/null
+    wait_for "!__gd.item('app:$TE')._badge.visible" 20
+    assert_true "with no notifications left the badge goes away" "!__gd.item('app:$TE')._badge.visible"
+}
+
+# menu_action KEY LABEL — opens an item's menu and picks an entry by its label.
+menu_action() {
+    ev "(() => { const item = __gd.item('$1'); item.popupMenu();
+        const entry = item._menu._getMenuItems().find(i => i.label?.text === '$2');
+        entry.activate(null); item._menu.close(false); return true; })()" > /dev/null
+    sleep 0.6
+}
+
+scenario_locations() {
+    section "Pinned files, folders and links"
+    set_favorites "['$CALC', '$TE', '$FILES']"
+    mkdir -p "$WORK/Reports"
+    echo hello > "$WORK/todo.txt"
+    local file="file://$WORK/todo.txt" folder="file://$WORK/Reports" link="https://www.example.com/page"
+    gset pinned-locations "['$file', '$folder', '$link']"
+    wait_for "!!__gd.item('location:$link')" 40
+    assert_true "pinned file, folder and link show up before the stacks" \
+        "(d => { const i = k => d._items.indexOf(d._itemMap.get(k));
+            return i('location:$file') > i('sep:places') && i('location:$file') < i('location:$folder') &&
+                i('location:$link') < i('downloads'); })(__gd.dock())"
+    assert_eq "they are named after the file, the folder and the site" \
+        "['$file', '$folder', '$link'].map(u => __gd.item('location:' + u).labelText).join()" \
+        "todo.txt,Reports,example.com"
+    wait_for "__gd.item('location:$file').iconActor.gicon.to_string() !== 'text-x-generic'" 20
+    assert_true "a file gets its own icon" \
+        "__gd.item('location:$file').iconActor.gicon.to_string().includes('text')"
+    shot pinned-locations
+    # The isolated session may have no default app for text files.
+    gio mime text/plain "$TE" > /dev/null 2>&1
+    click_item "location:$file"
+    wait_for "__gd.windows('$TE').length === 1" 60
+    assert_eq "clicking a pinned file opens it" "__gd.windows('$TE').length" 1
+    close_windows "$TE"
+    wait_for "__gd.windows('$TE').length === 0" 40
+    menu_action "location:$folder" "Remove from Dock"
+    wait_for "!__gd.item('location:$folder')" 20
+    assert_true "'Remove from Dock' unpins it" \
+        "!__gd.item('location:$folder') && !__gd.dock().settings.get_strv('pinned-locations').includes('$folder')"
+    menu_action downloads "Pin Folder to Dock"
+    wait_for "__gd.dock().settings.get_strv('pinned-locations').some(u => u.endsWith('/Downloads'))" 20
+    assert_true "a stack's folder can be pinned from its menu" \
+        "__gd.dock().settings.get_strv('pinned-locations').some(u => u.endsWith('/Downloads'))"
+    greset pinned-locations
+    wait_for "!__gd.item('location:$file')" 20
+}
+
+scenario_peek() {
+    section "Peek at a window"
+    set_favorites "['$CALC', '$TE', '$FILES']"
+    gset hover-previews true
+    gset hover-delay 300
+    open_windows "$CALC" 1
+    open_windows "$TE" 2
+    local popup="__gd.dock()._hoverPopup"
+    local opacity="w => w.get_compositor_private().opacity"
+    move 800 300
+    sleep 0.5
+    local xy
+    xy=$(ev "__gd.center('app:$TE').join(' ')")
+    # shellcheck disable=SC2086
+    move $xy
+    wait_for "$popup.isOpen" 20
+    # shellcheck disable=SC2046
+    move $(overlay_point "$popup._panel.get_children().find(a => a.has_style_class_name('glass-dock-hover-previews'))
+        .get_child_at_index(0).get_child_at_index(1)")
+    wait_for "__gd.dock().peek.active" 20
+    sleep 0.5
+    assert_true "resting on a preview shows only that window" \
+        "($opacity)(__gd.windows('$TE')[0]) === 255 && ($opacity)(__gd.windows('$TE')[1]) === 0 &&
+         ($opacity)(__gd.windows('$CALC')[0]) === 0"
+    shot peek
+    # shellcheck disable=SC2086
+    move $xy
+    sleep 0.6
+    assert_true "leaving the preview brings the other windows back" \
+        "!__gd.dock().peek.active && [...__gd.windows('$TE'), ...__gd.windows('$CALC')].every(w => ($opacity)(w) === 255)"
+    gset window-peek false
+    sleep 1
+    xy=$(ev "__gd.center('app:$TE').join(' ')")
+    move 800 300
+    sleep 0.5
+    # shellcheck disable=SC2086
+    move $xy
+    wait_for "__gd.dock()._hoverPopup.isOpen" 20
+    # shellcheck disable=SC2046
+    move $(overlay_point "__gd.dock()._hoverPopup._panel.get_children()
+        .find(a => a.has_style_class_name('glass-dock-hover-previews')).get_child_at_index(0).get_child_at_index(1)")
+    sleep 1
+    assert_true "peeking can be turned off" "!__gd.dock().peek.active && ($opacity)(__gd.windows('$CALC')[0]) === 255"
+    move 800 300
+    greset window-peek
+    greset hover-previews
+    greset hover-delay
+    close_windows "$TE"
+    close_windows "$CALC"
+    wait_for "__gd.windows('$TE').length === 0 && __gd.windows('$CALC').length === 0" 40
+}
+
+# write_recent FILE... — a recently-used.xbel with "path|app name|exec|date" entries.
+write_recent() {
+    {
+        echo '<?xml version="1.0" encoding="UTF-8"?>'
+        echo '<xbel version="1.0" xmlns:bookmark="http://www.freedesktop.org/standards/desktop-bookmarks" xmlns:mime="http://www.freedesktop.org/standards/shared-mime-info">'
+        local entry path name exec date
+        for entry in "$@"; do
+            IFS='|' read -r path name exec date <<< "$entry"
+            echo "<bookmark href=\"file://$path\" added=\"$date\" modified=\"$date\" visited=\"$date\"><info><metadata owner=\"http://freedesktop.org\">"
+            echo "<mime:mime-type type=\"text/plain\"/><bookmark:applications>"
+            echo "<bookmark:application name=\"$name\" exec=\"&apos;$exec %u&apos;\" modified=\"$date\" count=\"1\"/>"
+            echo "</bookmark:applications></metadata></info></bookmark>"
+        done
+        echo '</xbel>'
+    } > "$XDG_DATA_HOME/recently-used.xbel"
+}
+
+scenario_recent() {
+    section "Recent files per app"
+    set_favorites "['$CALC', '$TE', '$FILES']"
+    local dir="$WORK/docs"
+    mkdir -p "$dir"
+    echo a > "$dir/older.txt"
+    echo b > "$dir/newer.md"
+    echo c > "$dir/sheet.ods"
+    write_recent \
+        "$dir/older.txt|Text Editor|gnome-text-editor|2026-11-01T10:00:00Z" \
+        "$dir/newer.md|Text Editor|gnome-text-editor|2026-11-20T10:00:00Z" \
+        "$dir/sheet.ods|LibreOffice|soffice --calc|2026-11-25T10:00:00Z" \
+        "$dir/gone.txt|Text Editor|gnome-text-editor|2026-11-28T10:00:00Z"
+    local files="__gd.dock().recent.filesFor(__gd.app('$TE'), 8).map(u => u.split('/').pop()).join()"
+    wait_for "$files === 'newer.md,older.txt'" 40
+    assert_eq "an app gets its own recent files, newest first, without missing ones" "$files" "newer.md,older.txt"
+
+    ev "__gd.item('app:$TE').popupMenu(); true" > /dev/null
+    sleep 0.5
+    local labels="__gd.item('app:$TE')._menu._getMenuItems().flatMap(i => i._getMenuItems?.() ?? [i])
+        .map(i => i.label?.text ?? '').join('|')"
+    assert_true "the right-click menu lists them" "($labels).includes('Recent Files|newer.md|older.txt')"
+    ev "(() => { const item = __gd.item('app:$TE');
+        const entry = item._menu._getMenuItems().flatMap(i => i._getMenuItems?.() ?? [i])
+            .find(i => i.label?.text === 'newer.md');
+        entry.activate(null); item._menu.close(false); return true; })()" > /dev/null
+    wait_for "__gd.windows('$TE').some(w => (w.get_title() ?? '').includes('newer'))" 60
+    assert_true "picking one opens it with that app" \
+        "__gd.windows('$TE').some(w => (w.get_title() ?? '').includes('newer'))"
+    close_windows "$TE"
+    wait_for "__gd.windows('$TE').length === 0" 40
+
+    gset hover-previews true
+    gset hover-delay 300
+    move 800 300
+    sleep 0.5
+    local xy
+    xy=$(ev "__gd.center('app:$TE').join(' ')")
+    # shellcheck disable=SC2086
+    move $xy
+    wait_for "__gd.dock()._hoverPopup.isOpen" 20
+    assert_eq "the hover popup lists them too, even for a closed app" \
+        "__gd.dock()._hoverPopup._panel.get_children().find(a => a.has_style_class_name('glass-dock-hover-recent'))
+            .get_n_children()" 3
+    shot hover-recent
+    move 800 300
+    wait_for "!__gd.dock()._hoverPopup.isOpen" 20
+    gset recent-files false
+    sleep 1
+    # shellcheck disable=SC2086
+    move $xy
+    sleep 0.8
+    assert_true "recent files can be turned off" "!__gd.dock()._hoverPopup.isOpen"
+    move 800 300
+    greset recent-files
+    greset hover-previews
+    greset hover-delay
+    rm -f "$XDG_DATA_HOME/recently-used.xbel"
+}
+
+scenario_genie() {
+    section "Genie effect"
+    set_favorites "['$CALC', '$TE', '$FILES']"
+    open_windows "$TE" 1
+    local win="__gd.windows('$TE')[0]"
+    local effect="global.window_group.get_children().find(a => a.name === 'glassDockGenie')"
+    wait_for "$win.get_icon_geometry()[0]" 20
+    ev "import('file://$WORK/data/gnome-shell/extensions/$UUID/src/genie.js')
+        .then(m => { globalThis.__genie = m.GENIE_SUPPORTED; }); true" > /dev/null
+    wait_for "typeof __genie === 'boolean'" 20
+    if [ "$(ev '__genie')" != "true" ]; then
+        # No custom shaders here: GNOME's own animation must still work.
+        ev "$win.minimize(); true" > /dev/null
+        wait_for "$win.minimized && !$win.get_compositor_private().visible" 40
+        assert_true "without shader support, windows still minimize (GNOME's animation)" \
+            "$win.minimized && !$effect && !$win.get_compositor_private().visible"
+        ev "__gd.activate($win); true" > /dev/null
+        wait_for "!$win.minimized && $win.get_compositor_private().opacity === 255" 40
+        assert_true "and restore" "!$win.minimized && $win.get_compositor_private().visible"
+        close_windows "$TE"
+        wait_for "__gd.windows('$TE').length === 0" 40
+        return
+    fi
+    ev "$win.minimize(); true" > /dev/null
+    sleep 0.2
+    assert_eq "minimizing pours the window into its icon" \
+        "!!$effect && $effect.genieProgress > 0 ? 'yes' : JSON.stringify({windows: __gd.windows('$TE').length,
+            icon: $win?.get_icon_geometry()[0], minimized: $win?.minimized, effect: !!$effect,
+            visible: $win?.get_compositor_private().visible, opacity: $win?.get_compositor_private().opacity})" yes
+    shot genie-minimize
+    wait_for "$win.minimized && !$effect" 40
+    assert_true "then the window is minimized, with the effect gone" \
+        "$win.minimized && !$effect && !$win.get_compositor_private().visible"
+    ev "__gd.activate($win); true" > /dev/null
+    sleep 0.2
+    assert_true "restoring brings it back out of the icon" "!!$effect && $effect.genieProgress < 1"
+    wait_for "!$win.minimized && !$effect" 40
+    assert_true "and the window is back in place" \
+        "(() => { const w = $win, a = w.get_compositor_private(), r = w.get_buffer_rect();
+            return !w.minimized && a.visible && a.x === r.x && a.y === r.y && a.scale_x === 1 && a.opacity === 255; })()"
+    ev "(() => { const w = $win; w.minimize(); return true; })()" > /dev/null
+    sleep 0.25
+    shot genie-midway
+    wait_for "$win.minimized && !$effect" 40
+    ev "__gd.activate($win); true" > /dev/null
+    wait_for "!$win.minimized && !$effect" 40
+    gset genie-effect false
+    ev "$win.minimize(); true" > /dev/null
+    sleep 0.1
+    assert_true "with it off, GNOME's own animation runs" "!$effect"
+    wait_for "$win.minimized" 40
+    ev "__gd.activate($win); true" > /dev/null
+    wait_for "!$win.minimized" 40
+    greset genie-effect
+    sleep 0.3
+    # Disabling the extension in the middle of the effect must not leave the window stuck.
+    ev "$win.minimize(); true" > /dev/null
+    sleep 0.1
+    gnome-extensions disable "$UUID"
+    wait_for "__gd.outer().length === 0" 40
+    wait_for "$win.minimized && !$effect" 20
+    assert_true "disabling mid-effect finishes it at once" \
+        "$win.minimized && !$effect && !$win.get_compositor_private().visible"
+    ev "__gd.activate($win); true" > /dev/null
+    wait_for "!$win.minimized && $win.get_compositor_private().visible" 40
+    assert_true "and GNOME's own handlers work again" "!$win.minimized && $win.get_compositor_private().visible"
+    gnome-extensions enable "$UUID"
+    wait_for "__gd.outer().length === 1 && !!__gd.dock()?._lastLayout" 60
+    close_windows "$TE"
+    wait_for "__gd.windows('$TE').length === 0" 40
+}
+
 # Separate shells -------------------------------------------------------------
 
 scenario_monitors() {
@@ -1201,7 +1488,7 @@ scenario_i18n() {
 
 # ---- Main --------------------------------------------------------------------
 
-MAIN=(lifecycle basics multiwindow dnd autohide stacks zoom zoomconfig remote fit prefs dark styles multiwindow_styles badges folders hover liquid iconsizes)
+MAIN=(lifecycle basics multiwindow dnd autohide stacks zoom zoomconfig remote fit prefs dark styles multiwindow_styles badges folders hover liquid iconsizes notifications locations peek recent genie)
 SEPARATE=(monitors scale unmatched)
 SELECTED=("$@")
 [ ${#SELECTED[@]} -eq 0 ] && SELECTED=("${MAIN[@]}" i18n "${SEPARATE[@]}")

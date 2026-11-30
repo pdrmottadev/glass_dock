@@ -19,6 +19,7 @@ import {gettext as _} from 'resource:///org/gnome/shell/extensions/extension.js'
 import * as PopupMenu from 'resource:///org/gnome/shell/ui/popupMenu.js';
 
 import {DockItem, menuSideFor} from './dockItem.js';
+import {pinLocation} from './locations.js';
 import {ModalLayer} from './overlay.js';
 import {isCancelled, launchUri} from './utils.js';
 
@@ -385,6 +386,7 @@ class FolderStack extends DockItem {
     createMenu() {
         const menu = new PopupMenu.PopupMenu(this, 0.5, menuSideFor(this._dock.geom.position));
         menu.addAction(_('Open Folder'), () => launchUri(this._dir.get_uri()));
+        menu.addAction(_('Pin Folder to Dock'), () => pinLocation(this._dock.settings, this._dir.get_uri()));
         menu.addMenuItem(new PopupMenu.PopupSeparatorMenuItem(_('View as')));
         const fan = menu.addAction(_('Fan'), () => this._dock.settings.set_string('downloads-view', 'fan'));
         const grid = menu.addAction(_('Grid'), () => this._dock.settings.set_string('downloads-view', 'grid'));

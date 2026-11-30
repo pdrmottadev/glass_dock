@@ -20,11 +20,14 @@ import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import * as PopupMenu from 'resource:///org/gnome/shell/ui/popupMenu.js';
 import {AppMenu} from 'resource:///org/gnome/shell/ui/appMenu.js';
 
+import {openWith, recentFileIcon, recentFileName} from './recentFiles.js';
+
 
 const BOUNCE_TIME = 220;
 const PRESENCE_TIME = 260;
 const SCROLL_COOLDOWN_MS = 250;
 const MAX_DOTS = 4;
+const MENU_RECENT_FILES = 8;
 const HOVER_FADE_TIME = 160;
 const INDICATOR_TIME = 220;
 const HALO_PULSE_TIME = 1400;
@@ -656,10 +659,12 @@ class DockAppIcon extends DockItem {
             this._content.add_child(this._progress);
             this._content.add_child(this._badge);
             this._badgeFont = 0;
-            this._dock.launcher.connectObject('changed', (launcher, appId) => {
+            const onChanged = (emitter, appId) => {
                 if (appId === this.app.get_id())
                     this._syncLauncherEntry();
-            }, this);
+            };
+            this._dock.launcher.connectObject('changed', onChanged, this);
+            this._dock.notifications.connectObject('changed', onChanged, this);
             this._syncLauncherEntry();
         }
 
@@ -717,7 +722,10 @@ class DockAppIcon extends DockItem {
     _syncLauncherEntry() {
         const entry = this._dock.launcher.get(this.app.get_id());
         const settings = this._dock.settings;
-        const count = entry?.countVisible && entry.count > 0 ? entry.count : 0;
+        // The app's own count wins; otherwise its notifications in GNOME.
+        let count = entry?.countVisible && entry.count > 0 ? entry.count : 0;
+        if (!count && settings.get_boolean('notification-badges'))
+            count = this._dock.notifications.count(this.app.get_id());
         this._badge.visible = settings.get_boolean('show-badges') && count > 0;
         this._badge.text = count > 99 ? '99+' : String(count);
         this._progress.visible = settings.get_boolean('show-progress') && !!entry?.progressVisible;
@@ -778,11 +786,32 @@ class DockAppIcon extends DockItem {
         const exposeItem = new PopupMenu.PopupMenuItem(_('Show All Windows'));
         exposeItem.connect('activate', () => this._dock.openExpose(this));
         menu.addMenuItem(exposeItem, 0);
+        // The app's recent files, filled each time the menu opens.
+        const recent = new PopupMenu.PopupMenuSection();
+        menu.addMenuItem(recent, 1);
         menu.connect('open-state-changed', (m, open) => {
-            if (open)
-                exposeItem.visible = this.windows().length > 1;
+            if (!open)
+                return;
+            exposeItem.visible = this.windows().length > 1;
+            this._fillRecentSection(recent);
         });
         return menu;
+    }
+
+    _fillRecentSection(section) {
+        section.removeAll();
+        if (!this._dock.settings.get_boolean('recent-files'))
+            return;
+        const uris = this._dock.recent.filesFor(this.app, MENU_RECENT_FILES);
+        if (!uris.length)
+            return;
+        section.addMenuItem(new PopupMenu.PopupSeparatorMenuItem(_('Recent Files')));
+        for (const uri of uris) {
+            const entry = new PopupMenu.PopupImageMenuItem(recentFileName(uri), recentFileIcon(uri));
+            entry.connect('activate', () => openWith(this.app, uri));
+            section.addMenuItem(entry);
+        }
+        section.addMenuItem(new PopupMenu.PopupSeparatorMenuItem());
     }
 
     // Called by AppMenu when it launches the app.
@@ -974,6 +1003,7 @@ class DockAppIcon extends DockItem {
         }
         this.app.disconnectObject(this);
         this._dock.launcher.disconnectObject(this);
+        this._dock.notifications.disconnectObject(this);
         Shell.WindowTracker.get_default().disconnectObject(this);
         this._dock.model.disconnectObject(this);
         super._onDestroy();

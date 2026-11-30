@@ -17,6 +17,7 @@ import St from 'gi://St';
 import {gettext as _} from 'resource:///org/gnome/shell/extensions/extension.js';
 
 import {anchorFromRect, positionNextTo} from './overlay.js';
+import {openWith, recentFileIcon, recentFileName} from './recentFiles.js';
 import {createPreviewCard, sortedWindows} from './windowPreviews.js';
 
 const CLOSE_DELAY_MS = 250;
@@ -26,6 +27,7 @@ const THUMB_MAX_W = 200;
 const THUMB_MAX_H = 125;
 const COVER_SIZE = 56;
 const VOLUME_STEP = 0.05;
+const HOVER_RECENT_FILES = 5;
 
 function coverIcon(player, app) {
     const url = player.artUrl;
@@ -54,6 +56,7 @@ export class HoverPopup {
         this._openId = 0;
         this._closeId = 0;
         dock.media.connectObject('changed', () => this._onMediaChanged(), this);
+        dock.recent.connectObject('changed', () => this._rebuild(), this);
     }
 
     get isOpen() {
@@ -76,8 +79,16 @@ export class HoverPopup {
         return sortedWindows(item.windows());
     }
 
+    _recent(item) {
+        const settings = this._dock.settings;
+        if (!settings.get_boolean('hover-previews') || !settings.get_boolean('recent-files'))
+            return [];
+        return this._dock.recent.filesFor(item.app, HOVER_RECENT_FILES);
+    }
+
     _hasContent(item) {
-        return !!item?.app && (this._windows(item).length > 0 || !!this._player(item));
+        return !!item?.app &&
+            (this._windows(item).length > 0 || !!this._player(item) || this._recent(item).length > 0);
     }
 
     /** Called by the dock whenever an item gains or loses the pointer. */
@@ -172,6 +183,7 @@ export class HoverPopup {
             this.close();
             return;
         }
+        this._dock.peek.end();
         panel.destroy_all_children();
         this._media = null;
 
@@ -193,12 +205,47 @@ export class HoverPopup {
                 ? Math.max(60, Math.min(THUMB_MAX_H, (monitor.height * 0.8) / windows.length - 60))
                 : THUMB_MAX_H;
             for (const w of windows)
-                row.add_child(createPreviewCard(w, item.app, maxW, maxH, () => this.close(true)));
+                row.add_child(createPreviewCard(w, item.app, maxW, maxH, () => this.close(true), this._dock.peek));
             panel.add_child(row);
         }
+
+        const recent = this._recent(item);
+        if (recent.length)
+            panel.add_child(this._recentSection(item.app, recent));
+
         panel.set_size(-1, -1);
         this._measured = false;
         this.reposition();
+    }
+
+    _recentSection(app, uris) {
+        const box = new St.BoxLayout({
+            style_class: 'glass-dock-hover-recent',
+            orientation: Clutter.Orientation.VERTICAL,
+        });
+        box.add_child(new St.Label({style_class: 'glass-dock-hover-recent-title', text: _('Recent Files')}));
+        for (const uri of uris) {
+            const row = new St.BoxLayout({
+                style_class: 'glass-dock-hover-recent-row',
+                x_expand: true,
+                x_align: Clutter.ActorAlign.START,
+            });
+            row.add_child(new St.Icon({gicon: recentFileIcon(uri), icon_size: 16}));
+            const label = new St.Label({text: recentFileName(uri), y_align: Clutter.ActorAlign.CENTER});
+            label.clutter_text.ellipsize = Pango.EllipsizeMode.MIDDLE;
+            row.add_child(label);
+            const button = new St.Button({
+                style_class: 'glass-dock-hover-recent-button',
+                child: row,
+                x_expand: true,
+            });
+            button.connect('clicked', () => {
+                this.close(true);
+                openWith(app, uri);
+            });
+            box.add_child(button);
+        }
+        return box;
     }
 
     _mediaSection(player, app) {
@@ -315,6 +362,7 @@ export class HoverPopup {
 
     /** @param {boolean} [immediate] skip the fade out */
     close(immediate = false) {
+        this._dock.peek.end();
         this._cancelOpen();
         this._cancelClose();
         const panel = this._panel;
@@ -340,6 +388,7 @@ export class HoverPopup {
 
     destroy() {
         this._dock.media.disconnectObject(this);
+        this._dock.recent.disconnectObject(this);
         this._cancelOpen();
         this._cancelClose();
         this._item?.app.disconnectObject(this);
