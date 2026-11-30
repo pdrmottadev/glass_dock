@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.3.1 — 2026-11-30
+
+- The mini player is centered in its popup. On its own, the popup now fits
+  the cover, track and buttons with even margins instead of leaving empty
+  space on the right; with window previews it sits centered above them.
+
 ## 1.3.0 — 2026-11-30
 
 - **Genie effect.** Minimized windows pour into their dock icon and come

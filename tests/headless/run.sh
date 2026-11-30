@@ -964,6 +964,30 @@ scenario_hover() {
     wait_for "$popup.isOpen && !!$popup._media" 20
     assert_eq "the mini player shows the track" "$popup._media.title.text" "Test Song"
     assert_eq "and the artist" "$popup._media.artist.text" "Tester"
+    assert_true "the mini player is centered in the popup" \
+        "(() => { const box = $popup._media.cover.get_parent(), panel = $popup._panel;
+            const [bx] = box.get_transformed_position(), [px] = panel.get_transformed_position();
+            return Math.abs((bx - px) + box.width / 2 - panel.width / 2) <= 2; })()"
+    gset hover-previews false
+    sleep 1
+    move 800 300
+    wait_for "!$popup.isOpen" 20
+    # shellcheck disable=SC2086
+    move $xy
+    wait_for "$popup.isOpen && !!$popup._media" 20
+    sleep 0.3
+    assert_true "on its own, the popup hugs the mini player with even margins" \
+        "(() => { const box = $popup._media.cover.get_parent(), panel = $popup._panel;
+            const [bx] = box.get_transformed_position(), [px] = panel.get_transformed_position();
+            const left = bx - px, right = px + panel.width - (bx + box.width);
+            return Math.abs(left - right) <= 2 && left < 24; })()"
+    shot hover-media-only
+    gset hover-previews true
+    move 800 300
+    wait_for "!$popup.isOpen" 20
+    # shellcheck disable=SC2086
+    move $xy
+    wait_for "$popup.isOpen && !!$popup._media" 20
     shot hover-media
     # shellcheck disable=SC2046
     move $(overlay_point "$popup._media.play")

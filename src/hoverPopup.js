@@ -249,7 +249,12 @@ export class HoverPopup {
     }
 
     _mediaSection(player, app) {
-        const box = new St.BoxLayout({style_class: 'glass-dock-media', reactive: true});
+        // Hugs its content and stays centered when previews make the popup wider.
+        const box = new St.BoxLayout({
+            style_class: 'glass-dock-media',
+            reactive: true,
+            x_align: Clutter.ActorAlign.CENTER,
+        });
         const cover = new St.Icon({style_class: 'glass-dock-media-cover', icon_size: COVER_SIZE});
         const text = new St.BoxLayout({
             orientation: Clutter.Orientation.VERTICAL,
