@@ -10,6 +10,8 @@
 // and the hover and click effects. Imported by the shell and by prefs, so it
 // must not import anything from either.
 
+import GLib from 'gi://GLib';
+
 /** Marks a string for translation; the caller translates it. */
 const N_ = s => s;
 
@@ -154,6 +156,26 @@ export const STYLES = [
         preset: {'icon-size': 48, 'magnification-enabled': false, 'hover-previews': false},
     },
 ].map(style => Object.freeze({...BASE, ...style}));
+
+/**
+ * Icon size for a style: the one the user picked while using it, or the
+ * style's recommended size.
+ */
+export function iconSizeFor(settings, style) {
+    const sizes = settings.get_value('style-icon-sizes').deep_unpack();
+    return sizes[style.id] ?? style.preset['icon-size'];
+}
+
+/** Remembers the current icon size for the current style. */
+export function rememberIconSize(settings) {
+    const sizes = settings.get_value('style-icon-sizes').deep_unpack();
+    const id = settings.get_string('dock-style');
+    const size = settings.get_int('icon-size');
+    if (sizes[id] === size)
+        return;
+    sizes[id] = size;
+    settings.set_value('style-icon-sizes', new GLib.Variant('a{si}', sizes));
+}
 
 /** The style with this id, or the default one. */
 export function styleFor(id) {

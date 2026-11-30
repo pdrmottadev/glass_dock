@@ -13,7 +13,7 @@ import Gtk from 'gi://Gtk';
 
 import {ExtensionPreferences, gettext as _} from 'resource:///org/gnome/Shell/Extensions/js/extensions/prefs.js';
 
-import {STYLES} from './src/styles.js';
+import {STYLES, iconSizeFor, rememberIconSize, styleFor} from './src/styles.js';
 
 /** Combo row bound to a string key with a fixed set of choices. */
 function choiceRow(settings, key, title, choices, subtitle = '') {
@@ -60,13 +60,46 @@ function styleRow(settings) {
         for (const [key, value] of Object.entries(style.preset)) {
             if (typeof value === 'boolean')
                 settings.set_boolean(key, value);
-            else
-                settings.set_int(key, value);
         }
+        // The size picked last time this style was used, or its recommended one.
+        settings.set_int('icon-size', iconSizeFor(settings, style));
         settings.apply();
     });
     const id = settings.connect('changed::dock-style', sync);
     row.connect('destroy', () => settings.disconnect(id));
+    return row;
+}
+
+/**
+ * Icon size, remembered per style, with the style's recommended size and a
+ * button to go back to it.
+ */
+function iconSizeRow(settings) {
+    const row = spinRow(settings, 'icon-size', _('Icon size'), '', 32, 96, 2);
+    const reset = new Gtk.Button({
+        label: _('Recommended'),
+        valign: Gtk.Align.CENTER,
+        css_classes: ['flat'],
+    });
+    reset.connect('clicked', () => {
+        settings.set_int('icon-size', styleFor(settings.get_string('dock-style')).preset['icon-size']);
+    });
+    row.add_suffix(reset);
+    const sync = () => {
+        const recommended = styleFor(settings.get_string('dock-style')).preset['icon-size'];
+        row.subtitle = _('In pixels, kept for each style; %d is recommended for this one. ' +
+            'Icons shrink only when they do not fit.').format(recommended);
+        reset.sensitive = settings.get_int('icon-size') !== recommended;
+    };
+    sync();
+    const ids = [
+        settings.connect('changed::icon-size', () => {
+            rememberIconSize(settings);
+            sync();
+        }),
+        settings.connect('changed::dock-style', sync),
+    ];
+    row.connect('destroy', () => ids.forEach(id => settings.disconnect(id)));
     return row;
 }
 
@@ -211,8 +244,7 @@ export default class GlassDockPreferences extends ExtensionPreferences {
             _('Indicators, previews and open apps only count windows on that monitor'));
         settings.bind('multi-monitor', isolateMonitors, 'sensitive', Gio.SettingsBindFlags.GET);
         layout.add(isolateMonitors);
-        layout.add(spinRow(settings, 'icon-size', _('Icon size'),
-            _('In pixels; icons shrink automatically when they do not fit'), 32, 96, 2));
+        layout.add(iconSizeRow(settings));
         look.add(layout);
 
         const mag = new Adw.PreferencesGroup({title: _('Magnification')});

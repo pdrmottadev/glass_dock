@@ -43,6 +43,7 @@ const MAX_ZOOM_OVERSHOOT = 1.25;
 const SLIDE_TIME = 240;
 const TOOLTIP_GAP = 10;
 const MIN_ICON_SIZE = 24;
+const MIN_SPACING = 4;
 
 /** Index of the monitor chosen in settings (by connector), or the primary one. */
 function resolveMonitorIndex(connector) {
@@ -101,12 +102,19 @@ export class Dock {
             'changed::magnification-follow-time', () => this._readMotionSettings(),
             'changed::magnification-elasticity', () => this._readMotionSettings(),
             'changed::magnification-spread', () => {
-                this.metrics = this._computeMetrics(this.metrics.iconSize);
+                this.metrics = this._computeMetrics(this.metrics.iconSize, this.metrics.spacing);
                 this.queueRelayout();
             },
             this);
 
         this._model.connectObject('changed', () => this._rebuildItems(true), this);
+        // Side docks keep clear of the top bar, which can change size or hide.
+        if (this.geom.vertical) {
+            Main.layoutManager.panelBox.connectObject(
+                'notify::height', () => this._onTopBarChanged(),
+                'notify::visible', () => this._onTopBarChanged(),
+                this);
+        }
         global.display.connectObject(
             'window-demands-attention', (d, w) => this._onUrgent(w),
             'window-marked-urgent', (d, w) => this._onUrgent(w),
@@ -139,7 +147,7 @@ export class Dock {
      * Sizes derived from an icon size. Icons are always rendered at magSize
      * (from settings) and scaled down, so magSize does not follow iconSize.
      */
-    _computeMetrics(iconSize) {
+    _computeMetrics(iconSize, spacingOverride = null) {
         const configured = this.settings.get_int('icon-size');
         const magEnabled = this.settings.get_boolean('magnification-enabled');
         const magSize = magEnabled
@@ -147,7 +155,7 @@ export class Dock {
             : configured;
         const style = this.style;
         const pad = Math.round(Math.max(style.panel ? 5 : 7, iconSize * style.padFactor));
-        const spacing = Math.round(Math.max(4, iconSize * style.spacingFactor));
+        const spacing = spacingOverride ?? Math.round(Math.max(MIN_SPACING, iconSize * style.spacingFactor));
         const thickness = iconSize + 2 * pad;
         return {
             iconSize,
@@ -302,27 +310,40 @@ export class Dock {
     }
 
     /**
-     * Shrinks the icons when the configured size would not fit on the
-     * monitor; grows them back when there is room again.
+     * Makes the dock fit on the monitor when it is too long: first the gaps
+     * between icons close up, so the icons keep the size the user picked;
+     * only if that is not enough do the icons shrink. Everything grows back
+     * when there is room again.
      */
     _fitMetrics() {
         const configured = this.settings.get_int('icon-size');
-        const mon = this.monitor;
-        const monMain = this.geom.vertical ? mon.height : mon.width;
+        const [lo, hi] = this.mainRange;
         const items = this._items.filter(item => !item._vanishing);
+        const needed = metrics => items.reduce((sum, item) => sum + item.getBaseMainSize(metrics), 0) +
+            2 * metrics.endPad;
+        const available = metrics => hi - lo - 2 * metrics.margin;
+        const fits = metrics => needed(metrics) <= available(metrics);
 
         let metrics = this._computeMetrics(configured);
-        for (let i = 0; i < 3; i++) {
-            const needed = items.reduce((sum, item) => sum + item.getBaseMainSize(metrics), 0) +
-                2 * metrics.endPad;
-            const available = monMain - 2 * metrics.margin;
-            if (needed <= available || metrics.iconSize <= MIN_ICON_SIZE)
-                break;
-            const iconSize = Math.max(MIN_ICON_SIZE, Math.floor(metrics.iconSize * available / needed));
-            metrics = this._computeMetrics(iconSize);
+        if (!fits(metrics)) {
+            const tight = this._computeMetrics(configured, MIN_SPACING);
+            if (fits(tight)) {
+                // The widest gaps that still fit.
+                let spacing = metrics.spacing - 1;
+                while (spacing > MIN_SPACING && !fits(this._computeMetrics(configured, spacing)))
+                    spacing--;
+                metrics = this._computeMetrics(configured, spacing);
+            } else {
+                metrics = tight;
+                for (let i = 0; i < 3 && !fits(metrics) && metrics.iconSize > MIN_ICON_SIZE; i++) {
+                    const iconSize = Math.max(MIN_ICON_SIZE,
+                        Math.floor(metrics.iconSize * available(metrics) / needed(metrics)));
+                    metrics = this._computeMetrics(iconSize, MIN_SPACING);
+                }
+            }
         }
 
-        if (metrics.iconSize === this.metrics.iconSize)
+        if (metrics.iconSize === this.metrics.iconSize && metrics.spacing === this.metrics.spacing)
             return;
         this.metrics = metrics;
         if (!this.shelfActive)
@@ -338,6 +359,30 @@ export class Dock {
     _wantsLiquidGlass() {
         return this.settings.get_boolean('liquid-glass') && this.settings.get_boolean('blur-enabled') &&
             LIQUID_GLASS_SUPPORTED && global.backend.is_rendering_hardware_accelerated() && !this.shelfActive;
+    }
+
+    /**
+     * Height of GNOME's top bar on this dock's monitor, or 0. Side docks
+     * start below it instead of covering it.
+     */
+    get topInset() {
+        const panelBox = Main.layoutManager.panelBox;
+        if (this.monitorIndex !== Main.layoutManager.primaryIndex || !panelBox.visible)
+            return 0;
+        return Math.max(0, panelBox.y + panelBox.height - this.monitor.y);
+    }
+
+    _onTopBarChanged() {
+        this._fitMetrics();
+        this.queueRelayout();
+    }
+
+    /** Range of the main axis the dock may use, in monitor coordinates. */
+    get mainRange() {
+        const mon = this.monitor;
+        if (!this.geom.vertical)
+            return [0, mon.width];
+        return [Math.min(this.topInset, mon.height), mon.height];
     }
 
     /** Stage position of the dock actor (the parent of the glass). */
@@ -534,7 +579,6 @@ export class Dock {
         const m = this.metrics;
         const geom = this.geom;
         const mon = this.monitor;
-        const monMain = geom.vertical ? mon.height : mon.width;
         const monCross = geom.vertical ? mon.width : mon.height;
         const monMainOrigin = geom.vertical ? mon.y : mon.x;
 
@@ -551,7 +595,9 @@ export class Dock {
 
         const baseLength = entries.reduce((a, e) => a + e.base, 0) + 2 * m.endPad;
         const startAligned = this.style.panel && this.style.align === 'start';
-        const baseStart = startAligned ? 0 : (monMain - baseLength) / 2;
+        // Side docks stay below the top bar.
+        const [lo, hi] = this.mainRange;
+        const baseStart = startAligned ? lo : lo + (hi - lo - baseLength) / 2;
 
         let pointer = null;
         if (focus !== null && amount > 0)
@@ -568,12 +614,12 @@ export class Dock {
             radius: m.influence,
         });
 
-        let start = 0;
+        let start = lo;
         if (!startAligned) {
             start = baseStart + layout.anchorShift;
-            start = Math.max(m.margin, Math.min(start, monMain - layout.length - m.margin));
-            if (layout.length > monMain - 2 * m.margin)
-                start = (monMain - layout.length) / 2;
+            start = Math.max(lo + m.margin, Math.min(start, hi - layout.length - m.margin));
+            if (layout.length > hi - lo - 2 * m.margin)
+                start = lo + (hi - lo - layout.length) / 2;
         }
 
         const zoneWanted = amount > 0 ||
@@ -598,7 +644,6 @@ export class Dock {
         const m = this.metrics;
         const geom = this.geom;
         const monCross = geom.vertical ? this.monitor.width : this.monitor.height;
-        const monMain = geom.vertical ? this.monitor.height : this.monitor.width;
         const amount = m.magEnabled ? this._magAmount.value : 0;
         const L = this._layoutFor(amount, this._focus.value);
         const {crossTotal} = L;
@@ -606,9 +651,10 @@ export class Dock {
         // Round each edge once: rounding offsets and sizes at every level
         // adds up and makes icons wobble while the zoom animates. A panel
         // spans the whole monitor whatever its contents.
+        const [lo, hi] = this.mainRange;
         const contentStart = Math.round(L.start);
-        const mainStart = this.style.panel ? 0 : contentStart;
-        const mainLength = this.style.panel ? monMain : Math.round(L.start + L.length) - contentStart;
+        const mainStart = this.style.panel ? lo : contentStart;
+        const mainLength = this.style.panel ? hi - lo : Math.round(L.start + L.length) - contentStart;
 
         const [ax, ay, aw, ah] = geom.rect(monCross, mainStart, m.margin, mainLength, crossTotal);
         this._actor.set_position(ax, ay);
@@ -703,8 +749,8 @@ export class Dock {
         const m = this.metrics;
         const mon = this.monitor;
         const monCross = this.geom.vertical ? mon.width : mon.height;
-        const monMain = this.geom.vertical ? mon.height : mon.width;
-        const [start, length] = this.style.panel ? [0, monMain] : [L.baseStart, L.baseLength];
+        const [lo, hi] = this.mainRange;
+        const [start, length] = this.style.panel ? [lo, hi - lo] : [L.baseStart, L.baseLength];
         const [x, y, w, h] = this.geom.rect(monCross, start, 0, length, m.margin + m.thickness);
         return new Mtk.Rectangle({
             x: Math.round(mon.x + x), y: Math.round(mon.y + y),
@@ -1388,6 +1434,7 @@ export class Dock {
             workspace.disconnectObject(this);
         this._watchedWorkspaces = [];
         DND.removeDragMonitor(this._dragMonitor);
+        Main.layoutManager.panelBox.disconnectObject(this);
         this._hoverPopup.destroy();
         this._hoverPopup = null;
         this._autohide?.destroy();

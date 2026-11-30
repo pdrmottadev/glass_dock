@@ -1,5 +1,20 @@
 # Changelog
 
+## 1.2.1 — 2026-11-30
+
+- Docks on the left or right edge no longer cover GNOME's top bar: full-width
+  styles start right below it, and a floating dock stays clear of it. They
+  follow the top bar if it changes size or hides. Popups also keep clear of
+  it.
+- The icon size you pick is kept when the dock is too long for the screen:
+  the gaps between icons close up first, and icons only shrink if that is
+  not enough. This matters most for the full-width styles on a side edge,
+  whose wide gaps used to make the icons smaller than set.
+- Each style keeps its own icon size. Picking a style the first time brings
+  its recommended size; if you change it, that size comes back whenever you
+  return to the style. The icon size row shows the recommended size and a
+  button to go back to it.
+
 ## 1.2.0 — 2026-11-28
 
 - **Badges and progress.** Unread counts and progress bars published by apps

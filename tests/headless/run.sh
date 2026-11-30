@@ -546,6 +546,47 @@ scenario_fit() {
     set_favorites "['$CALC', '$TE', '$FILES']"
     sleep 0.5
     assert_eq "icons grow back when there is room" '__gd.dock().metrics.iconSize' 52
+
+    # A full-width bar on the left: the gaps close before the icons shrink.
+    gset position "'left'"
+    gset dock-style "'strip'"
+    gset icon-size 32
+    gset magnification-enabled false
+    wait_for "__gd.dock()?.style.id === 'strip' && __gd.dock().metrics.iconSize === 32" 40
+    local roomy
+    roomy=$(ev '__gd.dock().metrics.spacing')
+    ev "global.settings.set_strv('favorite-apps', imports.gi.Gio.AppInfo.get_all()
+        .filter(a => a.should_show()).map(a => a.get_id()).slice(0, 20)); true" > /dev/null
+    sleep 1.5
+    count=$(ev "global.settings.get_strv('favorite-apps').length")
+    # Needs enough installed apps to crowd the side (minimal containers have few).
+    if [ "$count" -lt 18 ]; then
+        pass "a crowded side bar (skipped: only $count apps installed)"
+    else
+        assert_eq "with $count apps on the side, the icons keep their size and the gaps close up" \
+            "(d => d.metrics.iconSize === 32 && d.metrics.spacing < $roomy &&
+                d._items.at(-1).y + d._items.at(-1).height <= d._actor.height ? 'yes'
+                : JSON.stringify({icon: d.metrics.iconSize, spacing: d.metrics.spacing, items: d._items.length,
+                    last: d._items.at(-1).y + d._items.at(-1).height, height: d._actor.height,
+                    range: d.mainRange}))(__gd.dock())" yes
+    fi
+    ev "global.settings.set_strv('favorite-apps', imports.gi.Gio.AppInfo.get_all()
+        .filter(a => a.should_show()).map(a => a.get_id()).slice(0, 40)); true" > /dev/null
+    sleep 1.5
+    count=$(ev "global.settings.get_strv('favorite-apps').length")
+    if [ "$count" -ge 30 ]; then
+        assert_true "with $count apps the gaps are at their minimum and only then the icons shrink" \
+            "__gd.dock().metrics.spacing === 4 && __gd.dock().metrics.iconSize < 32"
+    fi
+    set_favorites "['$CALC', '$TE', '$FILES']"
+    sleep 0.5
+    assert_true "with room again, icons and gaps go back to normal" \
+        "__gd.dock().metrics.iconSize === 32 && __gd.dock().metrics.spacing === $roomy"
+    greset position
+    greset dock-style
+    greset icon-size
+    greset magnification-enabled
+    wait_for "__gd.dock()?.style.id === 'glass' && __gd.dock().geom.position === 'bottom'" 40
 }
 
 scenario_prefs() {
@@ -737,8 +778,33 @@ scenario_styles() {
     gset dock-style "'line'"
     wait_for "__gd.dock()?.style.id === 'line' && __gd.dock().geom.position === 'left'" 40
     sleep 0.4
-    assert_true "line on the left: the bar spans the monitor height" \
-        "__gd.dock()._background.height === __gd.dock().monitor.height && __gd.dock()._actor.x === 0"
+    assert_true "line on the left: the bar runs from the top bar to the bottom of the screen" \
+        "(d => d.topInset > 0 && d._actor.y === d.topInset && d._actor.x === 0 &&
+            d._background.height === d.monitor.height - d.topInset)(__gd.dock())"
+    gset dock-style "'strip'"
+    wait_for "__gd.dock()?.style.id === 'strip' && __gd.dock().geom.position === 'left'" 40
+    sleep 0.4
+    assert_true "strip on the left: the Apps button sits below the top bar" \
+        "(() => { const [, y] = __gd.item('apps-button').get_transformed_position();
+            const p = Main.layoutManager.panelBox; return y >= p.y + p.height; })()"
+    gset dock-style "'glass'"
+    wait_for "__gd.dock()?.style.id === 'glass' && __gd.dock().geom.position === 'left'" 40
+    ev "global.settings.set_strv('favorite-apps', imports.gi.Gio.AppInfo.get_all()
+        .filter(a => a.should_show()).map(a => a.get_id()).slice(0, 25)); true" > /dev/null
+    sleep 1.5
+    assert_true "a long floating dock on the left also stays below the top bar" \
+        "(d => d.monitor.y + d._actor.y >= Main.layoutManager.panelBox.y + Main.layoutManager.panelBox.height)(__gd.dock())"
+    set_favorites "['$CALC', '$TE', '$FILES']"
+    gset position "'right'"
+    gset dock-style "'strip'"
+    wait_for "__gd.dock()?.style.id === 'strip' && __gd.dock().geom.position === 'right'" 40
+    sleep 0.4
+    assert_true "strip on the right: the bar starts below the top bar, against the right edge" \
+        "(d => d._actor.y === d.topInset && d._actor.x + d._actor.width === d.monitor.width &&
+            d._background.height === d.monitor.height - d.topInset)(__gd.dock())"
+    gset position "'left'"
+    gset dock-style "'line'"
+    wait_for "__gd.dock()?.style.id === 'line' && __gd.dock().geom.position === 'left'" 40
     [ -n "${SCREENSHOTS:-}" ] && { move 800 300; sleep 0.5; shot styles/line-left; }
     greset position
     greset dock-style
@@ -972,6 +1038,25 @@ scenario_liquid() {
     greset liquid-glass
 }
 
+scenario_iconsizes() {
+    section "Icon size kept for each style"
+    local styles="import('file://$ROOT/src/styles.js')"
+    gset dock-style "'strip'"
+    gset icon-size 40
+    sleep 0.5
+    assert_eq "the size picked while using a style is remembered" \
+        "__gd.dock().settings.get_value('style-icon-sizes').deep_unpack().strip" 40
+    gset dock-style "'glass'"
+    ev "$styles.then(m => { globalThis.__sizes = [m.iconSizeFor(__gd.dock().settings, m.styleFor('strip')),
+        m.iconSizeFor(__gd.dock().settings, m.styleFor('line'))]; }); true" > /dev/null
+    sleep 0.5
+    assert_eq "going back to a style brings its remembered size" "__sizes[0]" 40
+    assert_eq "a style never customized brings its recommended size" "__sizes[1]" 32
+    greset style-icon-sizes
+    greset icon-size
+    greset dock-style
+}
+
 # Separate shells -------------------------------------------------------------
 
 scenario_monitors() {
@@ -1116,7 +1201,7 @@ scenario_i18n() {
 
 # ---- Main --------------------------------------------------------------------
 
-MAIN=(lifecycle basics multiwindow dnd autohide stacks zoom zoomconfig remote fit prefs dark styles multiwindow_styles badges folders hover liquid)
+MAIN=(lifecycle basics multiwindow dnd autohide stacks zoom zoomconfig remote fit prefs dark styles multiwindow_styles badges folders hover liquid iconsizes)
 SEPARATE=(monitors scale unmatched)
 SELECTED=("$@")
 [ ${#SELECTED[@]} -eq 0 ] && SELECTED=("${MAIN[@]}" i18n "${SEPARATE[@]}")

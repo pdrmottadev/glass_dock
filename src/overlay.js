@@ -62,7 +62,7 @@ export function positionNextTo(dock, panel, anchor, gap = 16) {
         y = anchor.top - gap - h;
     }
     x = Math.max(12, Math.min(x, monitor.width - w - 12));
-    y = Math.max(12, Math.min(y, monitor.height - h - 12));
+    y = Math.max(dock.topInset + 8, Math.min(y, monitor.height - h - 12));
     panel.set_position(Math.round(x), Math.round(y));
 }
 

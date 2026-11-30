@@ -18,11 +18,13 @@ import {AppsModel} from './appsModel.js';
 import {Dock} from './dock.js';
 import {LauncherEntries} from './launcherApi.js';
 import {MediaPlayers} from './mpris.js';
+import {rememberIconSize} from './styles.js';
 
 const REBUILD_DELAY_MS = 150;
 
 // Keys that don't need the dock to be rebuilt (handled live elsewhere).
 const LIVE_KEYS = new Set([
+    'style-icon-sizes',
     'recent-apps',
     'show-recent-apps',
     'recent-apps-count',
@@ -58,6 +60,9 @@ export class DockManager {
         this._settings.connectObject('changed', (s, key) => {
             if (!LIVE_KEYS.has(key))
                 this._queueRebuild();
+            // Each style keeps the icon size picked while using it.
+            if (key === 'icon-size')
+                rememberIconSize(this._settings);
         }, this);
         this._interfaceSettings.connectObject(
             'changed::color-scheme', () => this._queueRebuild(),

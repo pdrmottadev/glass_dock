@@ -19,6 +19,10 @@
       <default>'glass'</default>
       <summary>Dock style: shape, indicators and effects</summary>
     </key>
+    <key name="style-icon-sizes" type="a{si}">
+      <default>{}</default>
+      <summary>Icon size the user picked for each dock style</summary>
+    </key>
     <key name="position" type="s">
       <choices>
         <choice value="bottom"/>

@@ -309,7 +309,7 @@ export class HoverPopup {
             [x, y] = [anchor.x - w / 2, anchor.top - GAP - h];
         }
         x = Math.max(12, Math.min(x, monitor.width - w - 12));
-        y = Math.max(12, Math.min(y, monitor.height - h - 12));
+        y = Math.max(this._dock.topInset + 8, Math.min(y, monitor.height - h - 12));
         this._panel.set_position(Math.round(x), Math.round(y));
     }
 
