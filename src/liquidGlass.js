@@ -15,6 +15,7 @@
 import Clutter from 'gi://Clutter';
 import Cogl from 'gi://Cogl';
 import GObject from 'gi://GObject';
+import Graphene from 'gi://Graphene';
 import Shell from 'gi://Shell';
 import St from 'gi://St';
 
@@ -87,6 +88,22 @@ export const LIQUID_GLASS_SUPPORTED = LiquidShader !== null;
 
 const NO_POINTER = -100000;
 
+// The clone covers every window on every monitor, and Clutter repaints the
+// whole area of an actor whenever it changes. Left as is, any window update
+// anywhere (even a blinking cursor on another monitor) would repaint all the
+// screens. Only the part behind the glass shows, so that is all it covers.
+const GlassClone = GObject.registerClass(class GlassDockLiquidClone extends Clutter.Clone {
+    vfunc_get_paint_volume(volume) {
+        const parent = this.get_parent();
+        if (!parent)
+            return false;
+        volume.set_origin(new Graphene.Point3D({x: -this.x, y: -this.y, z: 0}));
+        volume.set_width(parent.width);
+        volume.set_height(parent.height);
+        return true;
+    }
+});
+
 export class LiquidGlass {
     /**
      * @param {object} params
@@ -98,7 +115,7 @@ export class LiquidGlass {
         // A margin around the glass keeps the blur from fading at its edges.
         this._inset = Math.ceil(blurRadius / 2) + 2;
         this.actor = new St.Widget({clip_to_allocation: true, reactive: false});
-        this._clone = new Clutter.Clone({source: global.window_group, reactive: false});
+        this._clone = new GlassClone({source: global.window_group, reactive: false});
         this.actor.add_child(this._clone);
         this.actor.add_effect_with_name('blur', new Shell.BlurEffect({
             mode: Shell.BlurMode.ACTOR,

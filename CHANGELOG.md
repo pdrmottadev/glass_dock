@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.3.2 — 2026-11-30
+
+- Liquid glass no longer makes the desktop flicker and stutter. Any update in
+  any window, even a blinking cursor on another monitor, made GNOME repaint
+  every screen in full; now only the strip behind the dock is repainted.
+  This mattered most with several monitors, full-width styles and modest
+  graphics cards.
+
 ## 1.3.1 — 2026-11-30
 
 - The mini player is centered in its popup. On its own, the popup now fits

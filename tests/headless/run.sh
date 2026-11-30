@@ -1036,6 +1036,10 @@ scenario_liquid() {
     assert_true "the cloned windows line up with the screen behind it" \
         "(d => { const [ox, oy] = d._stageOrigin(); const c = d._liquid._clone, a = d._liquid.actor;
             return c.x === -(ox + a.x) && c.y === -(oy + a.y); })(__gd.dock())"
+    # Window updates elsewhere must not repaint the whole screen.
+    assert_true "a window update only repaints the strip behind the glass" \
+        "(d => { const v = d._liquid._clone.get_transformed_paint_volume(global.stage), a = d._liquid.actor;
+            return Math.round(v.get_width()) === a.width && Math.round(v.get_height()) === a.height; })(__gd.dock())"
     local xy
     xy=$(ev "__gd.center('downloads').join(' ')")
     # shellcheck disable=SC2086
