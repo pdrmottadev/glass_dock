@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.3.3 — 2026-11-30
+
+- Recent files per app are now off by default. Turn them on in
+  *Behavior → Resting the Pointer on an App → Recent files*; they then show
+  in the app's right-click menu and hover popup as before.
+
 ## 1.3.2 — 2026-11-30
 
 - Liquid glass no longer makes the desktop flicker and stutter. Any update in

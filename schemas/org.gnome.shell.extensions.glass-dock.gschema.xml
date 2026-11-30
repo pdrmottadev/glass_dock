@@ -176,7 +176,7 @@
       <summary>Show a mini player when the pointer rests on a media player</summary>
     </key>
     <key name="recent-files" type="b">
-      <default>true</default>
+      <default>false</default>
       <summary>Show an app's recent files in its menu and hover popup</summary>
     </key>
     <key name="show-badges" type="b">

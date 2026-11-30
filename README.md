@@ -17,7 +17,8 @@ A floating, translucent dock for GNOME Shell 50 and 51, inspired by the macOS do
   from their notifications in GNOME.
 - **Genie effect.** Minimized windows pour into their icon.
 - **Window peek.** Rest on a preview to see only that window.
-- **Recent files per app** in its menu and hover popup.
+- **Recent files per app** in its menu and hover popup (optional, off by
+  default).
 - **Pinned files, folders and links** in the right section.
 - **Hover popup.** Rest the pointer on an app for live window previews and,
   for music and video players, a mini player with volume on scroll.

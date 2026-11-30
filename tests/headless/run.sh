@@ -1242,6 +1242,8 @@ write_recent() {
 
 scenario_recent() {
     section "Recent files per app"
+    assert_true "recent files are off by default" "!__gd.dock().settings.get_boolean('recent-files')"
+    gset recent-files true
     set_favorites "['$CALC', '$TE', '$FILES']"
     local dir="$WORK/docs"
     mkdir -p "$dir"
