@@ -52,8 +52,9 @@ A floating, translucent dock for GNOME Shell 50 and 51, inspired by the macOS do
 - **Auto-hide.** Never (the dock reserves screen space), always (push the
   screen edge to reveal it) or intellihide (hides when the focused window
   overlaps it). The dock hides in fullscreen.
-- **Right section.** Recently used apps, a **Downloads stack** (fan or grid)
-  and the **Trash** (empty/full, open, empty).
+- **Right section.** Recently used apps, a **Downloads stack** (fan or grid),
+  the **Trash** (empty/full, open, empty) and an optional **Show Desktop**
+  button that minimizes the workspace's windows and brings them back.
 - **Recognizes stubborn apps.** Windows GNOME cannot match to their launcher
   (e.g. the Spotify snap) still show up on the right icon.
 - **Fits the screen.** Icons shrink automatically when there are too many
@@ -175,6 +176,7 @@ shell has a system bus and logind). The source tree is mounted read-only.
 | `src/expose.js` | App Exposé |
 | `src/stacks.js` | Downloads stack |
 | `src/trash.js` | Trash |
+| `src/showDesktop.js` | Show Desktop button |
 | `prefs.js` | Preferences (libadwaita) |
 
 ### Notes on GNOME Shell 50 and 51
@@ -227,7 +229,8 @@ janelas e App Exposé quando o app tem várias janelas, ocultação automática,
 pilha de Downloads e de qualquer pasta, Lixeira, badges e progresso dos apps,
 prévias e mini player ao parar o ponteiro sobre um app, dock em todos os
 monitores, vidro líquido experimental, efeito gênio ao minimizar, espiar
-janela, arquivos recentes por app e arquivos, pastas e links fixados. Há dez estilos (Vidro,
+janela, arquivos recentes por app, arquivos, pastas e links fixados e um botão
+opcional de mostrar a área de trabalho. Há dez estilos (Vidro,
 Faixa, Orbe, Brilho, Linha, Central, Relevo, Prateleira, Neon e Dash) que
 mantêm o vidro e mudam o formato, os indicadores e os efeitos. A interface está em inglês,
 português e espanhol.

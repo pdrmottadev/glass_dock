@@ -234,5 +234,9 @@
       <default>true</default>
       <summary>Show the Trash</summary>
     </key>
+    <key name="show-desktop-button" type="b">
+      <default>false</default>
+      <summary>Show a button that shows the desktop</summary>
+    </key>
   </schema>
 </schemalist>

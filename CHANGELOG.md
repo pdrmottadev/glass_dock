@@ -1,5 +1,24 @@
 # Changelog
 
+## 1.4.0 — 2026-11-30
+
+- **Show Desktop button** (optional, off by default). Turn it on in
+  *Right Section → Desktop*. It sits at the end of the dock, after the
+  Trash: a click minimizes the windows on the current workspace and a second
+  click brings back the ones it minimized, with focus where it was. If you
+  open a window in between, the next click shows the desktop again. With a
+  dock on every monitor, each one only clears its own monitor.
+- Fixed: after changing the style in the preferences, the icon size and any
+  other option changed in that same window never reached the dock until the
+  style was changed again. Sizes picked for each style now apply right away
+  and are remembered.
+- Fixed: with liquid glass on at login, tooltips and pieces of magnified
+  icons were left behind above the dock, and the screen could flicker. The
+  overview GNOME opens at login hides the windows, and the glass painted a
+  copy of them anyway, which broke repainting on real graphics cards. In the
+  overview the glass now uses the normal blur, and the liquid glass comes
+  back when it closes.
+
 ## 1.3.3 — 2026-11-30
 
 - Recent files per app are now off by default. Turn them on in

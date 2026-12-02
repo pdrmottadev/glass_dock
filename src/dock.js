@@ -28,6 +28,7 @@ import {LocationItem} from './locations.js';
 import {WindowPeek} from './peek.js';
 import {computeLayout, stepSpring} from './magnifier.js';
 import {FolderStack, downloadsDir} from './stacks.js';
+import {ShowDesktopItem} from './showDesktop.js';
 import {styleFor} from './styles.js';
 import {TrashItem} from './trash.js';
 import {EdgeGeometry, getAppFromSource, iconColor} from './utils.js';
@@ -216,16 +217,8 @@ export class Dock {
         // Blurred backdrop, inset a bit so its square corners stay hidden
         // behind the rounded glass.
         this._blur = new St.Widget({style_class: 'glass-dock-blur'});
-        if (this._wantsLiquidGlass()) {
-            const scale = St.ThemeContext.get_for_stage(global.stage).scale_factor;
-            this._liquid = new LiquidGlass({
-                blurRadius: Math.round(8 * scale),
-                strength: this.settings.get_int('liquid-glass-strength') / 100,
-                dark: this._dark,
-            });
-            this._blur.hide();
-        } else if (this.settings.get_boolean('blur-enabled')) {
-            const scale = St.ThemeContext.get_for_stage(global.stage).scale_factor;
+        const scale = St.ThemeContext.get_for_stage(global.stage).scale_factor;
+        if (this.settings.get_boolean('blur-enabled')) {
             this._blur.add_effect_with_name('blur', new Shell.BlurEffect({
                 mode: Shell.BlurMode.BACKGROUND,
                 radius: 28 * scale,
@@ -234,12 +227,24 @@ export class Dock {
         } else {
             this._blur.hide();
         }
+        if (this._wantsLiquidGlass()) {
+            // The normal blur stands in while the windows are hidden (overview).
+            this._liquid = new LiquidGlass({
+                blurRadius: Math.round(8 * scale),
+                strength: this.settings.get_int('liquid-glass-strength') / 100,
+                dark: this._dark,
+                onLiveChanged: live => {
+                    this._blur.visible = !live;
+                },
+            });
+            this._blur.visible = !this._liquid.live;
+        }
         this._actor.add_child(this._blur);
         if (this._liquid) {
             this._actor.add_child(this._liquid.actor);
             // The cloned windows must stay lined up while the dock slides.
-            this._actor.connect('notify::translation-x', () => this._liquid.syncClone(this._stageOrigin()));
-            this._actor.connect('notify::translation-y', () => this._liquid.syncClone(this._stageOrigin()));
+            this._actor.connect('notify::translation-x', () => this._liquid?.syncClone(this._stageOrigin()));
+            this._actor.connect('notify::translation-y', () => this._liquid?.syncClone(this._stageOrigin()));
         }
 
         if (this.shelfActive) {
@@ -500,9 +505,10 @@ export class Dock {
 
         const showDownloads = s.get_boolean('show-downloads');
         const showTrash = s.get_boolean('show-trash');
+        const showDesktop = s.get_boolean('show-desktop-button');
         const extraStacks = [...new Set(s.get_strv('extra-stacks'))];
         const locations = [...new Set(s.get_strv('pinned-locations'))];
-        if (showDownloads || showTrash || extraStacks.length || locations.length) {
+        if (showDownloads || showTrash || showDesktop || extraStacks.length || locations.length) {
             list.push({key: 'sep:places', create: () => new DockSeparator(this, 'sep:places')});
             for (const uri of locations)
                 list.push({key: `location:${uri}`, create: () => new LocationItem(this, uri)});
@@ -514,6 +520,8 @@ export class Dock {
             }
             if (showTrash)
                 list.push({key: 'trash', create: () => new TrashItem(this)});
+            if (showDesktop)
+                list.push({key: 'show-desktop', create: () => new ShowDesktopItem(this)});
         }
         return list;
     }
@@ -673,9 +681,8 @@ export class Dock {
         this._background.set_position(bx, by);
         this._background.set_size(bw, bh);
 
-        if (this._liquid) {
-            this._liquid.update(bx, by, bw, bh, m.radius, this._stageOrigin());
-        } else if (this.shelfActive) {
+        this._liquid?.update(bx, by, bw, bh, m.radius, this._stageOrigin());
+        if (this.shelfActive) {
             const {slab, slant} = this._shelfShape(bh);
             this._blur.set_position(bx + slant, by + bh - slab);
             this._blur.set_size(Math.max(0, bw - 2 * slant), slab);
@@ -1447,6 +1454,8 @@ export class Dock {
         this._hoverPopup.destroy();
         this._hoverPopup = null;
         this.peek.destroy();
+        this._liquid?.destroy();
+        this._liquid = null;
         this._autohide?.destroy();
         this._autohide = null;
         this.settings.disconnectObject(this);

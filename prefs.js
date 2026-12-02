@@ -13,7 +13,7 @@ import Gtk from 'gi://Gtk';
 
 import {ExtensionPreferences, gettext as _} from 'resource:///org/gnome/Shell/Extensions/js/extensions/prefs.js';
 
-import {STYLES, iconSizeFor, rememberIconSize, styleFor} from './src/styles.js';
+import {STYLES, applyStyle, rememberIconSize, styleFor} from './src/styles.js';
 
 /** Combo row bound to a string key with a fixed set of choices. */
 function choiceRow(settings, key, title, choices, subtitle = '') {
@@ -55,15 +55,7 @@ function styleRow(settings) {
         const style = STYLES[row.selected];
         if (style.id === settings.get_string('dock-style'))
             return;
-        settings.delay();
-        settings.set_string('dock-style', style.id);
-        for (const [key, value] of Object.entries(style.preset)) {
-            if (typeof value === 'boolean')
-                settings.set_boolean(key, value);
-        }
-        // The size picked last time this style was used, or its recommended one.
-        settings.set_int('icon-size', iconSizeFor(settings, style));
-        settings.apply();
+        applyStyle(settings, style);
     });
     const id = settings.connect('changed::dock-style', sync);
     row.connect('destroy', () => settings.disconnect(id));
@@ -487,6 +479,11 @@ export default class GlassDockPreferences extends ExtensionPreferences {
             _('Shows the most recent file on top of the folder')));
         places.add(switchRow(settings, 'show-trash', _('Show Trash')));
         right.add(places);
+
+        const desktop = new Adw.PreferencesGroup({title: _('Desktop')});
+        desktop.add(switchRow(settings, 'show-desktop-button', _('Show Desktop button'),
+            _('Minimizes the windows on the current workspace; click it again to bring them back')));
+        right.add(desktop);
         right.add(stacksGroup(settings, window));
         right.add(pinnedGroup(settings, window));
 

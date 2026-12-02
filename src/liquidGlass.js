@@ -110,8 +110,10 @@ export class LiquidGlass {
      * @param {number} params.blurRadius in px
      * @param {number} params.strength 0..1
      * @param {boolean} params.dark
+     * @param {Function} params.onLiveChanged called with whether the glass
+     *   shows the windows behind it
      */
-    constructor({blurRadius, strength, dark}) {
+    constructor({blurRadius, strength, dark, onLiveChanged}) {
         // A margin around the glass keeps the blur from fading at its edges.
         this._inset = Math.ceil(blurRadius / 2) + 2;
         this.actor = new St.Widget({clip_to_allocation: true, reactive: false});
@@ -129,6 +131,27 @@ export class LiquidGlass {
         this._shader.set_uniform_float('light', 1, [dark ? 0.55 : 1.0]);
         this._shader.set_uniform_float('pointer', 2, [NO_POINTER, NO_POINTER]);
         this._size = [0, 0];
+
+        // The overview (including the one GNOME opens at login) hides the
+        // windows. Clutter paints a clone of hidden actors by mapping them
+        // in the middle of each frame, and on real GPUs that loses parts of
+        // the screen that had to be repainted: what moved over the dock
+        // stayed on screen. So the clone only shows while the windows do.
+        this._onLiveChanged = onLiveChanged;
+        global.window_group.connectObject('notify::mapped', () => this._syncLive(), this);
+        this._syncLive();
+    }
+
+    /** Whether the glass shows the windows behind it. */
+    get live() {
+        return this._clone.visible;
+    }
+
+    _syncLive() {
+        const live = global.window_group.mapped;
+        this._clone.visible = live;
+        this.actor.visible = live;
+        this._onLiveChanged?.(live);
     }
 
     /**
@@ -171,6 +194,7 @@ export class LiquidGlass {
     }
 
     destroy() {
+        global.window_group.disconnectObject(this);
         this.actor.destroy();
     }
 }

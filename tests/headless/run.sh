@@ -1058,8 +1058,15 @@ scenario_liquid() {
     ev "Main.overview.show(); true" > /dev/null
     sleep 1.2
     shot liquid-overview
+    # The overview hides the windows; a clone of hidden actors breaks
+    # repainting on real GPUs (as with the overview GNOME opens at login).
+    assert_true "in the overview the clone is not painted and the normal blur stands in" \
+        "!$liquid._clone.visible && !$liquid.actor.visible && __gd.dock()._blur.visible"
     ev "Main.overview.hide(); true" > /dev/null
     wait_for "!Main.overview.visible" 40
+    wait_for "$liquid.live" 20
+    assert_true "leaving the overview brings the liquid glass back" \
+        "$liquid._clone.visible && $liquid.actor.visible && !__gd.dock()._blur.visible"
     gset liquid-glass false
     wait_for "!__gd.dock()?._liquid && __gd.dock()?._blur.visible" 40
     assert_true "turning it off brings the normal blur back" "!__gd.dock()._liquid && __gd.dock()._blur.visible"
@@ -1080,6 +1087,16 @@ scenario_iconsizes() {
     sleep 0.5
     assert_eq "going back to a style brings its remembered size" "__sizes[0]" 40
     assert_eq "a style never customized brings its recommended size" "__sizes[1]" 32
+    # As the preferences window does: its own settings object, a style
+    # change, then a new size picked in the same window.
+    ev "$styles.then(m => { const d = __gd.dock().settings;
+        const prefs = globalThis.__prefs = new imports.gi.Gio.Settings({settings_schema: d.settings_schema, path: d.path});
+        m.applyStyle(prefs, m.styleFor('dash')); prefs.set_int('icon-size', 56); }); true" > /dev/null
+    wait_for "__gd.dock()?.style.id === 'dash' && __gd.dock().metrics.iconSize === 56" 40
+    assert_true "a size picked after changing the style in preferences reaches the dock" \
+        "!__prefs.has_unapplied && __gd.dock().settings.get_int('icon-size') === 56 && __gd.dock().metrics.iconSize === 56"
+    assert_eq "and is remembered for that style" \
+        "__gd.dock().settings.get_value('style-icon-sizes').deep_unpack().dash" 56
     greset style-icon-sizes
     greset icon-size
     greset dock-style
@@ -1126,6 +1143,53 @@ scenario_notifications() {
 }
 
 # menu_action KEY LABEL — opens an item's menu and picks an entry by its label.
+scenario_showdesktop() {
+    section "Show Desktop"
+    set_favorites "['$CALC', '$TE']"
+    local all="[...__gd.windows('$CALC'), ...__gd.windows('$TE')]"
+    assert_true "it is off by default" \
+        "!__gd.dock().settings.get_boolean('show-desktop-button') && !__gd.item('show-desktop')"
+    gset show-desktop-button true
+    wait_for "!!__gd.dock()?._itemMap.get('show-desktop')" 40
+    assert_true "it sits at the end, after the Trash" \
+        "(d => { const keys = d._items.filter(i => !i._vanishing).map(i => i.itemKey);
+            return keys.at(-1) === 'show-desktop' && keys.at(-2) === 'trash'; })(__gd.dock())"
+    assert_eq "its tooltip says what it does" "__gd.item('show-desktop').labelText" "Show Desktop"
+    open_windows "$CALC" 1
+    open_windows "$TE" 1
+    local focused
+    focused=$(ev "__gd.focusSeq()")
+    click_item show-desktop
+    wait_for "$all.every(w => w.minimized)" 40
+    assert_true "a click minimizes the windows on the workspace" "$all.every(w => w.minimized)"
+    sleep 0.8
+    click_item show-desktop
+    wait_for "$all.every(w => !w.minimized)" 40
+    assert_true "a second click brings them back" "$all.every(w => !w.minimized)"
+    wait_for "__gd.focusSeq() === $focused" 20
+    assert_eq "focus goes back to the window that had it" "__gd.focusSeq()" "$focused"
+    sleep 0.8
+    click_item show-desktop
+    wait_for "$all.every(w => w.minimized)" 40
+    sleep 0.8
+    ev "__gd.activate(__gd.windows('$CALC')[0])" > /dev/null
+    wait_for "!__gd.windows('$CALC')[0].minimized" 20
+    sleep 0.8
+    click_item show-desktop
+    wait_for "__gd.windows('$CALC')[0].minimized" 40
+    assert_true "after opening a window, a click shows the desktop again instead of restoring" \
+        "$all.every(w => w.minimized)"
+    shot show-desktop
+    menu_action show-desktop "Remove from Dock"
+    wait_for "!__gd.dock()?._itemMap.get('show-desktop')" 40
+    assert_true "'Remove from Dock' turns it off" \
+        "!__gd.dock().settings.get_boolean('show-desktop-button') && !__gd.item('show-desktop')"
+    close_windows "$CALC"
+    close_windows "$TE"
+    wait_for "$all.length === 0" 40
+    greset show-desktop-button
+}
+
 menu_action() {
     ev "(() => { const item = __gd.item('$1'); item.popupMenu();
         const entry = item._menu._getMenuItems().find(i => i.label?.text === '$2');
@@ -1518,7 +1582,7 @@ scenario_i18n() {
 
 # ---- Main --------------------------------------------------------------------
 
-MAIN=(lifecycle basics multiwindow dnd autohide stacks zoom zoomconfig remote fit prefs dark styles multiwindow_styles badges folders hover liquid iconsizes notifications locations peek recent genie)
+MAIN=(lifecycle basics multiwindow dnd autohide stacks zoom zoomconfig remote fit prefs dark styles multiwindow_styles badges folders hover liquid iconsizes notifications locations peek recent genie showdesktop)
 SEPARATE=(monitors scale unmatched)
 SELECTED=("$@")
 [ ${#SELECTED[@]} -eq 0 ] && SELECTED=("${MAIN[@]}" i18n "${SEPARATE[@]}")

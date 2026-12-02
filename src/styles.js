@@ -10,6 +10,7 @@
 // and the hover and click effects. Imported by the shell and by prefs, so it
 // must not import anything from either.
 
+import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
 
 /** Marks a string for translation; the caller translates it. */
@@ -164,6 +165,24 @@ export const STYLES = [
 export function iconSizeFor(settings, style) {
     const sizes = settings.get_value('style-icon-sizes').deep_unpack();
     return sizes[style.id] ?? style.preset['icon-size'];
+}
+
+/**
+ * Switches to a style with its zoom preset and icon size, all at once so the
+ * dock is rebuilt once. It uses its own settings object: delay mode never
+ * ends, and on a shared one every later change would stay unapplied.
+ */
+export function applyStyle(settings, style) {
+    const batch = new Gio.Settings({settings_schema: settings.settings_schema, path: settings.path});
+    batch.delay();
+    batch.set_string('dock-style', style.id);
+    for (const [key, value] of Object.entries(style.preset)) {
+        if (typeof value === 'boolean')
+            batch.set_boolean(key, value);
+    }
+    // The size picked last time this style was used, or its recommended one.
+    batch.set_int('icon-size', iconSizeFor(settings, style));
+    batch.apply();
 }
 
 /** Remembers the current icon size for the current style. */

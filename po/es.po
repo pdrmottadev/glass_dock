@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: glass-dock 1.0\n"
 "Report-Msgid-Bugs-To: https://github.com/pdrmottadev/glass_dock/issues\n"
-"POT-Creation-Date: 2026-11-30 09:27-0300\n"
+"POT-Creation-Date: 2026-11-30 14:46-0300\n"
 "PO-Revision-Date: 2026-11-20 18:00-0300\n"
 "Last-Translator: pdrmottadev\n"
 "Language-Team: Spanish\n"
@@ -499,6 +499,20 @@ msgstr "Muestra el archivo más reciente sobre la carpeta"
 msgid "Show Trash"
 msgstr "Mostrar la Papelera"
 
+#: prefs.js:491
+msgid "Desktop"
+msgstr "Escritorio"
+
+#: prefs.js:492
+msgid "Show Desktop button"
+msgstr "Botón Mostrar escritorio"
+
+#: prefs.js:493
+msgid ""
+"Minimizes the windows on the current workspace; click it again to bring them "
+"back"
+msgstr "Minimiza las ventanas del área de trabajo actual; púlsalo de nuevo para traerlas de vuelta"
+
 #: src/dockItem.js:786
 msgid "Show All Windows"
 msgstr "Mostrar todas las ventanas"
@@ -525,15 +539,15 @@ msgid "%s is enabled too. Disable it to avoid two docks on screen."
 msgstr ""
 "%s también está activo. Desactívelo para no tener dos docks en pantalla."
 
-#: src/hoverPopup.js:264
+#: src/hoverPopup.js:269
 msgid "Previous"
 msgstr "Anterior"
 
-#: src/hoverPopup.js:265
+#: src/hoverPopup.js:270
 msgid "Play or Pause"
 msgstr "Reproducir o pausar"
 
-#: src/hoverPopup.js:266
+#: src/hoverPopup.js:271
 msgid "Next"
 msgstr "Siguiente"
 
@@ -541,9 +555,13 @@ msgstr "Siguiente"
 msgid "Open"
 msgstr "Abrir"
 
-#: src/locations.js:108
+#: src/locations.js:108 src/showDesktop.js:67
 msgid "Remove from Dock"
 msgstr "Quitar del dock"
+
+#: src/showDesktop.js:34
+msgid "Show Desktop"
+msgstr "Mostrar escritorio"
 
 #: src/stacks.js:57
 #, javascript-format
